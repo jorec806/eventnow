@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Log in — EventNow{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background-color: #f8f5ff; min-height: 100vh; }
+
+  .auth-page {
+    max-width: 440px;
+    margin: clamp(2rem, 8vh, 5rem) auto 0;
+  }
+
+  .auth-tab {
+    border: 0;
+    border-radius: 0;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+    padding: 1rem;
+    transition: color 0.18s ease;
+  }
+
+  .auth-tab:hover,
+  .auth-tab.active {
+    color: var(--primary);
+  }
+
+  .auth-link-indicator {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 50%;
+    height: 2px;
+    background: var(--primary);
+    border-radius: 999px;
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .auth-link-indicator.is-login {
+    transform: translateX(0);
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<main class="auth-page w-100">
+  <div class="text-center mb-4">
+    <a href="{% url 'landing' %}" class="text-decoration-none">
+      <h1 class="fw-black text-primary" style="font-size: 1.875rem; letter-spacing: -0.03em;">EventNow</h1>
+    </a>
+  </div>
+
+  <div class="card overflow-hidden">
+    {% if messages %}
+      <div class="px-4 pt-4">
+        {% for message in messages %}
+          <div class="alert alert-eventnow-{{ message.tags }} mb-0" role="alert">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="nav nav-fill position-relative border-bottom" aria-label="Authentication options">
+      <span class="nav-link auth-tab active" aria-current="page">
+        Log in
+      </span>
+      <a class="nav-link auth-tab" href="{% url 'accounts:signup' %}">
+        Sign up
+      </a>
+      <span class="auth-link-indicator is-login" aria-hidden="true"></span>
+    </div>
+
+    <div class="p-4">
+      <form action="{% url 'accounts:login' %}" method="post" novalidate>
+        {% csrf_token %}
+        {% if next_url %}
+          <input type="hidden" name="next" value="{{ next_url }}" />
+        {% endif %}
+        {% if login_form.non_field_errors %}
+          <div class="alert alert-eventnow-error" role="alert">
+            {{ login_form.non_field_errors.0 }}
+          </div>
+        {% endif %}
+        <div class="mb-3">
+          <label for="loginEmail" class="form-label">Email</label>
+          <input type="email" class="form-control" id="loginEmail" name="email"
+                 placeholder="name@company.com" autocomplete="email"
+                 value="{{ login_form.email.value|default:'' }}" required />
+          {% if login_form.email.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ login_form.email.errors.0 }}</div>
+          {% endif %}
+        </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label for="loginPassword" class="form-label mb-0">Password</label>
+            <a href="#" class="text-primary text-decoration-none" style="font-size: 0.75rem; font-weight: 600;">Forgot password?</a>
+          </div>
+          <input type="password" class="form-control" id="loginPassword" name="password"
+                 placeholder="••••••••" autocomplete="current-password" required />
+          {% if login_form.password.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ login_form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+        <div class="mb-3 form-check">
+          <input type="checkbox" class="form-check-input" id="rememberMe" name="remember_me"
+                 {% if login_form.remember_me.value %}checked{% endif %} />
+          <label class="form-check-label" for="rememberMe" style="font-size: 0.875rem;">Remember me</label>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 py-3">Log in</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="mt-4 text-center">
+    <p style="color: #9ca3af; font-size: 0.7rem;">&copy; 2026 EventNow. All rights reserved.</p>
+    <div class="d-flex justify-content-center gap-3">
+      <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 0.75rem;">Privacy Policy</a>
+      <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 0.75rem;">Terms of Service</a>
+    </div>
+  </footer>
+</main>
+{% endblock %}

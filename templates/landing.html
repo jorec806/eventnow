@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}EventNow — Discover events worth attending{% endblock %}
+
+{% block extra_css %}
+<style>
+  .landing-shell {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at top left, rgba(86, 37, 168, 0.12), transparent 34rem),
+      linear-gradient(180deg, #ffffff 0%, var(--bg-public) 54%);
+  }
+
+  .event-cover {
+    height: 156px;
+    background:
+      linear-gradient(135deg, rgba(86, 37, 168, 0.95), rgba(112, 67, 194, 0.85)),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.16) 0 1px, transparent 1px 14px);
+  }
+
+  .event-card {
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .event-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 28px 54px -24px rgba(37, 0, 89, 0.24);
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="landing-shell">
+  <nav class="navbar navbar-eventnow navbar-expand-lg fixed-top px-4" aria-label="Main navigation">
+    <div class="container-fluid" style="max-width: 1180px; margin: 0 auto;">
+      <a class="navbar-brand fw-black text-primary fs-5" href="{% url 'landing' %}">EventNow</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav"
+              aria-controls="landingNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="landingNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+          {% if user.is_authenticated %}
+            <li class="nav-item">
+              {% if user.is_staff %}
+                <a href="/admin/" class="btn btn-primary btn-sm px-4">Admin</a>
+              {% elif user.role == "organizer" %}
+                <a href="{% url 'events:event_create' %}" class="btn btn-primary btn-sm px-4">Create Event</a>
+              {% else %}
+                <a href="/browse/" class="btn btn-primary btn-sm px-4">Find Events</a>
+              {% endif %}
+            </li>
+            <li class="nav-item dropdown">
+              <button class="btn btn-outline-primary btn-sm dropdown-toggle d-flex align-items-center gap-2"
+                      type="button"
+                      data-bs-toggle="dropdown"
+                      aria-expanded="false">
+                <i class="bi bi-person-circle" aria-hidden="true"></i>
+                <span>{{ user.get_full_name|default:user.email }}</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li>
+                  <h2 class="dropdown-header">{{ user.email }}</h2>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="dropdown-item">
+                      <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
+                      Log out
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </li>
+          {% else %}
+            <li class="nav-item">
+              <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-sm px-4">Log in</a>
+            </li>
+            <li class="nav-item">
+              <a href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}" class="btn btn-primary btn-sm px-4">Create Event</a>
+            </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main style="padding-top: calc(var(--navbar-height) + 3rem);">
+    <section class="container pb-3" style="max-width: 1180px;">
+      <div class="row align-items-end g-4 mb-4">
+        <div class="col-lg-9">
+          <p class="label-upper mb-3">Events, talks, workshops</p>
+          <h1 class="fw-black mb-3" style="font-size: clamp(2.5rem, 8vw, 5.75rem); line-height: 0.92; letter-spacing: -0.075em;">
+            Find your next room.
+          </h1>
+          <p class="mb-0" style="max-width: 610px; color: var(--text-muted); font-size: 1.125rem;">
+            Discover public events, explore session schedules, and save your seat in the talks that matter.
+          </p>
+        </div>
+        <div class="col-lg-3">
+          <div class="d-flex flex-column gap-2">
+            {% if user.is_authenticated and user.is_staff %}
+              <a href="/admin/" class="btn btn-primary btn-lg">Admin</a>
+            {% elif user.is_authenticated and user.role == "organizer" %}
+              <a href="{% url 'events:event_create' %}" class="btn btn-primary btn-lg">Create Event</a>
+              <a href="{% url 'events:dashboard' %}" class="btn btn-outline-primary btn-lg">My Events</a>
+            {% elif user.is_authenticated %}
+              <a href="/browse/" class="btn btn-primary btn-lg">Find Events</a>
+            {% else %}
+              <a href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}" class="btn btn-primary btn-lg">Create Event</a>
+              <a href="/browse/" class="btn btn-outline-primary btn-lg">Find Events</a>
+            {% endif %}
+          </div>
+          <p class="mt-3 mb-0" style="color: var(--text-muted); font-size: 0.82rem;">
+            Create an account to organise events or register for sessions.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="container pb-5" style="max-width: 1180px;">
+      <div class="mb-4">
+        <p class="label-upper mb-2">Featured now</p>
+        <h2 class="fw-black mb-0" style="letter-spacing: -0.035em;">Upcoming events</h2>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+          <article class="card event-card h-100 overflow-hidden">
+            <div class="event-cover position-relative">
+              <span class="position-absolute top-0 end-0 m-3 badge-success-soft">23 spots</span>
+            </div>
+            <div class="card-body p-4">
+              <p class="label-upper mb-2">Oct 24, 2026</p>
+              <h3 class="h5 fw-bold mb-3">Global Tech Summit 2026</h3>
+              <p class="mb-2" style="color: var(--text-muted); font-size: 0.9rem;">
+                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i> San Francisco, CA
+              </p>
+              <p class="mb-0" style="color: var(--text-muted); font-size: 0.9rem;">
+                Multi-track talks on AI, cloud systems, and sustainable computing.
+              </p>
+            </div>
+            <div class="card-footer bg-white border-top p-3">
+              <a href="/events/global-tech-summit-2026/" class="btn btn-outline-primary btn-sm w-100">View event</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <article class="card event-card h-100 overflow-hidden">
+            <div class="event-cover position-relative" style="background: linear-gradient(135deg, #4a3a70, #675687);">
+              <span class="position-absolute top-0 end-0 m-3 badge-danger-soft">Full</span>
+            </div>
+            <div class="card-body p-4">
+              <p class="label-upper mb-2">Nov 12, 2026</p>
+              <h3 class="h5 fw-bold mb-3">Design Systems Workshop</h3>
+              <p class="mb-2" style="color: var(--text-muted); font-size: 0.9rem;">
+                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i> New York City, NY
+              </p>
+              <p class="mb-0" style="color: var(--text-muted); font-size: 0.9rem;">
+                A practical workshop for teams building scalable product interfaces.
+              </p>
+            </div>
+            <div class="card-footer bg-white border-top p-3">
+              <a href="/events/design-systems-workshop/" class="btn btn-outline-primary btn-sm w-100">View event</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <article class="card event-card h-100 overflow-hidden">
+            <div class="event-cover position-relative" style="background: linear-gradient(135deg, #3d1a7a, var(--primary));">
+              <span class="position-absolute top-0 end-0 m-3 badge-success-soft">12 spots</span>
+            </div>
+            <div class="card-body p-4">
+              <p class="label-upper mb-2">Nov 15, 2026</p>
+              <h3 class="h5 fw-bold mb-3">Startup Networking Night</h3>
+              <p class="mb-2" style="color: var(--text-muted); font-size: 0.9rem;">
+                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i> Austin, TX
+              </p>
+              <p class="mb-0" style="color: var(--text-muted); font-size: 0.9rem;">
+                Meet founders, investors, and operators across the local tech scene.
+              </p>
+            </div>
+            <div class="card-footer bg-white border-top p-3">
+              <a href="/events/startup-networking-night/" class="btn btn-outline-primary btn-sm w-100">View event</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="text-center mt-4">
+        <a href="/browse/" class="btn btn-outline-primary px-4">View all events</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="py-4" style="background: #1e1e2e;">
+  <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-3" style="max-width: 1180px;">
+    <p class="fw-bold text-white mb-0">EventNow</p>
+    <div class="d-flex flex-wrap gap-4">
+      <a href="#" class="text-decoration-none" style="color: #9ca3af; font-size: 0.8rem;">Privacy Policy</a>
+      <a href="#" class="text-decoration-none" style="color: #9ca3af; font-size: 0.8rem;">Terms of Service</a>
+      <a href="#" class="text-decoration-none" style="color: #9ca3af; font-size: 0.8rem;">Contact</a>
+    </div>
+  </div>
+</footer>
+{% endblock %}

@@ -1,0 +1,289 @@
+{% extends "base_auth.html" %}
+
+{% block title %}Manage {{ event.title }} - EventNow{% endblock %}
+{% block nav_events %}active{% endblock %}
+{% block nav_events_current %}aria-current="page"{% endblock %}
+
+{% block content %}
+<main class="p-4">
+  <header class="mb-4 d-flex flex-column flex-xl-row justify-content-between align-items-xl-end gap-3">
+    <div>
+      <a href="{% url 'events:dashboard' %}" class="btn btn-outline-primary btn-sm mb-3">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+        Back to events
+      </a>
+      <p class="label-upper mb-2">Event content</p>
+      <h1 class="h2 mb-1">{{ event.title }}</h1>
+      <p class="text-muted-custom mb-0">Preview and manage tracks, sessions, publishing and registrations.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'events:event_edit' event.pk %}" class="btn btn-outline-primary">
+        <i class="bi bi-pencil me-1" aria-hidden="true"></i>
+        Edit Event
+      </a>
+      <form method="post" action="{% url 'events:event_publish' event.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-primary">
+          {% if event.is_published %}
+            <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>
+            Unpublish
+          {% else %}
+            <i class="bi bi-broadcast me-1" aria-hidden="true"></i>
+            Publish
+          {% endif %}
+        </button>
+      </form>
+      {% if event.is_published %}
+        <a href="{% url 'events:public_event' event.slug %}" class="btn btn-outline-primary">
+          <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>
+          Public Page
+        </a>
+      {% endif %}
+      <a href="{% url 'events:event_schedule' event.pk %}" class="btn btn-outline-primary">
+        <i class="bi bi-table me-1" aria-hidden="true"></i>
+        Schedule
+      </a>
+      <a href="{% url 'events:event_registrations' event.pk %}" class="btn btn-outline-primary">
+        <i class="bi bi-people me-1" aria-hidden="true"></i>
+        Registrations
+      </a>
+      <button type="button"
+              class="btn btn-primary"
+              data-bs-toggle="modal"
+              data-bs-target="#addTrackModal">
+        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
+        Add Track
+      </button>
+    </div>
+  </header>
+
+  <section class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3">
+      <div class="card p-4">
+        <p class="label-upper mb-2">Status</p>
+        {% if event.is_published %}
+          <span class="badge-success-soft align-self-start">Published</span>
+        {% else %}
+          <span class="badge-muted-soft align-self-start">Draft</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+      <div class="card p-4">
+        <p class="label-upper mb-2">Date</p>
+        <p class="fw-bold mb-0">{{ event.event_date }}</p>
+      </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+      <div class="card p-4">
+        <p class="label-upper mb-2">Time</p>
+        <p class="fw-bold mb-0">{{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}</p>
+      </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+      <div class="card p-4">
+        <p class="label-upper mb-2">Location</p>
+        <p class="fw-bold mb-0">{{ event.location|default:"TBA" }}</p>
+      </div>
+    </div>
+  </section>
+
+  {% if tracks %}
+    <div class="d-flex flex-column gap-3">
+      {% for track in tracks %}
+        <section class="card card-accent overflow-hidden">
+          <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 p-4"
+               data-bs-toggle="collapse"
+               data-bs-target="#trackContent{{ track.pk }}"
+               aria-expanded="true"
+               aria-controls="trackContent{{ track.pk }}"
+               style="cursor: pointer;">
+            <div class="d-flex gap-3">
+              <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                   style="width: 44px; height: 44px; background: var(--primary-light);">
+                <i class="bi bi-diagram-3 text-primary" aria-hidden="true"></i>
+              </div>
+              <div>
+                <p class="label-upper mb-2">Track {{ track.order }}</p>
+                <h2 class="h4 mb-1">{{ track.name }}</h2>
+                {% if track.description %}
+                  <p class="text-muted-custom mb-0">{{ track.description }}</p>
+                {% endif %}
+              </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-start gap-2" onclick="event.stopPropagation();">
+              <span class="badge-primary-soft">{{ track.sessions.all|length }} sessions</span>
+              <a href="{% url 'events:session_create' event.pk track.pk %}" class="btn btn-primary btn-sm">
+                Add Session
+              </a>
+              <a href="{% url 'events:track_edit' event.pk track.pk %}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+                <span class="visually-hidden">Edit track</span>
+              </a>
+              <button type="button"
+                      class="btn btn-outline-danger btn-sm"
+                      data-bs-toggle="modal"
+                      data-bs-target="#deleteTrackModal{{ track.pk }}">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+                <span class="visually-hidden">Delete track</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="collapse show px-4 pb-4" id="trackContent{{ track.pk }}">
+            {% if track.sessions.all %}
+              <div class="d-flex flex-column gap-2">
+                {% for session in track.sessions.all %}
+                  <article class="rounded p-3" style="background: var(--bg-public);">
+                    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                      <div class="d-flex gap-3">
+                        <div class="text-center flex-shrink-0" style="min-width: 76px;">
+                          {% if session.start_time and session.end_time %}
+                            <span class="d-block fw-bold text-primary">{{ session.start_time|time:"H:i" }}</span>
+                            <span class="text-muted-custom" style="font-size: 0.75rem;">{{ session.end_time|time:"H:i" }}</span>
+                          {% else %}
+                            <span class="badge-muted-soft">Unscheduled</span>
+                          {% endif %}
+                        </div>
+                        <div>
+                          <h3 class="h6 mb-1">{{ session.title }}</h3>
+                          <p class="text-muted-custom mb-0">
+                            <i class="bi bi-person me-1" aria-hidden="true"></i>
+                            {{ session.speaker_name|default:"TBA" }}
+                          </p>
+                        </div>
+                      </div>
+                      <div class="d-flex flex-wrap align-items-start gap-2">
+                        <span class="badge-success-soft">{{ session.confirmed_registration_count }}/{{ session.capacity }}</span>
+                        <a href="{% url 'events:session_edit' event.pk session.pk %}" class="btn btn-outline-primary btn-sm">
+                          <i class="bi bi-pencil" aria-hidden="true"></i>
+                          <span class="visually-hidden">Edit session</span>
+                        </a>
+                        <button type="button"
+                                class="btn btn-outline-danger btn-sm"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteSessionModal{{ session.pk }}">
+                          <i class="bi bi-trash" aria-hidden="true"></i>
+                          <span class="visually-hidden">Delete session</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+
+                  <div class="modal fade" id="deleteSessionModal{{ session.pk }}" tabindex="-1"
+                       aria-labelledby="deleteSessionModalLabel{{ session.pk }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                      <div class="modal-content card p-4">
+                        <div class="modal-header border-0 pb-0">
+                          <h2 class="modal-title fs-5" id="deleteSessionModalLabel{{ session.pk }}">Delete session?</h2>
+                          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                          <p class="text-muted-custom mb-0">
+                            This will delete <strong>{{ session.title }}</strong>.
+                          </p>
+                        </div>
+                        <div class="modal-footer border-0 pt-0">
+                          <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
+                          <form method="post" action="{% url 'events:session_delete' event.pk session.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">Delete session</button>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="border rounded p-4 text-center">
+                <h3 class="h5 mb-2">No sessions yet</h3>
+                <p class="text-muted-custom mb-3">Add the first session for this track.</p>
+                <a href="{% url 'events:session_create' event.pk track.pk %}" class="btn btn-primary btn-sm">
+                  Add Session
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+        <div class="modal fade" id="deleteTrackModal{{ track.pk }}" tabindex="-1"
+             aria-labelledby="deleteTrackModalLabel{{ track.pk }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content card p-4">
+              <div class="modal-header border-0 pb-0">
+                <h2 class="modal-title fs-5" id="deleteTrackModalLabel{{ track.pk }}">Delete track?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <p class="text-muted-custom mb-0">
+                  This will delete <strong>{{ track.name }}</strong> and all sessions inside it.
+                </p>
+              </div>
+              <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'events:track_delete' event.pk track.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger">Delete track</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="card p-5 text-center">
+      <i class="bi bi-diagram-3 text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
+      <h2 class="h4 mb-2">No tracks yet</h2>
+      <p class="text-muted-custom mb-4">Add tracks before creating sessions for this event.</p>
+      <button type="button" class="btn btn-primary align-self-center" data-bs-toggle="modal" data-bs-target="#addTrackModal">
+        Add Track
+      </button>
+    </section>
+  {% endif %}
+</main>
+
+<div class="modal fade" id="addTrackModal" tabindex="-1" aria-labelledby="addTrackModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content card p-4">
+      <div class="modal-header border-0 pb-0">
+        <h2 class="modal-title fs-5" id="addTrackModalLabel">Add track</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form method="post" action="{% url 'events:track_create' event.pk %}" novalidate>
+          {% csrf_token %}
+          {% if track_form.non_field_errors %}
+            <div class="alert alert-eventnow-error" role="alert">
+              {{ track_form.non_field_errors.0 }}
+            </div>
+          {% endif %}
+          <div class="mb-3">
+            <label for="{{ track_form.name.id_for_label }}" class="form-label">Name</label>
+            {{ track_form.name }}
+            {% if track_form.name.errors %}
+              <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ track_form.name.errors.0 }}</div>
+            {% endif %}
+          </div>
+          <div class="mb-3">
+            <label for="{{ track_form.description.id_for_label }}" class="form-label">Description</label>
+            {{ track_form.description }}
+            {% if track_form.description.errors %}
+              <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ track_form.description.errors.0 }}</div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{ track_form.order.id_for_label }}" class="form-label">Order</label>
+            {{ track_form.order }}
+            {% if track_form.order.errors %}
+              <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ track_form.order.errors.0 }}</div>
+            {% endif %}
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Add Track</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

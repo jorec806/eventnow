@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up — EventNow{% endblock %}
+
+{% block extra_css %}
+<style>
+  body { background-color: #f8f5ff; min-height: 100vh; }
+
+  .auth-page {
+    max-width: 440px;
+    margin: clamp(2rem, 8vh, 5rem) auto 0;
+  }
+
+  .auth-tab {
+    border: 0;
+    border-radius: 0;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 700;
+    padding: 1rem;
+    transition: color 0.18s ease;
+  }
+
+  .auth-tab:hover,
+  .auth-tab.active {
+    color: var(--primary);
+  }
+
+  .auth-link-indicator {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 50%;
+    height: 2px;
+    background: var(--primary);
+    border-radius: 999px;
+    transform: translateX(100%);
+    transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .role-card {
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+
+  .role-card:has(input:checked) {
+    border-color: var(--primary);
+    background-color: var(--primary-light);
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<main class="auth-page w-100">
+  <div class="text-center mb-4">
+    <a href="{% url 'landing' %}" class="text-decoration-none">
+      <h1 class="fw-black text-primary" style="font-size: 1.875rem; letter-spacing: -0.03em;">EventNow</h1>
+    </a>
+  </div>
+
+  <div class="card overflow-hidden">
+    {% if messages %}
+      <div class="px-4 pt-4">
+        {% for message in messages %}
+          <div class="alert alert-eventnow-{{ message.tags }} mb-0" role="alert">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="nav nav-fill position-relative border-bottom" aria-label="Authentication options">
+      <a class="nav-link auth-tab" href="{% url 'accounts:login' %}">
+        Log in
+      </a>
+      <span class="nav-link auth-tab active" aria-current="page">
+        Sign up
+      </span>
+      <span class="auth-link-indicator" aria-hidden="true"></span>
+    </div>
+
+    <div class="p-4">
+      <form action="{% url 'accounts:signup' %}" method="post" novalidate>
+        {% csrf_token %}
+        {% if signup_form.non_field_errors %}
+          <div class="alert alert-eventnow-error" role="alert">
+            {{ signup_form.non_field_errors.0 }}
+          </div>
+        {% endif %}
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label for="firstName" class="form-label">First Name</label>
+            <input type="text" class="form-control" id="firstName" name="first_name"
+                   placeholder="John" autocomplete="given-name"
+                   value="{{ signup_form.first_name.value|default:'' }}" required />
+            {% if signup_form.first_name.errors %}
+              <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ signup_form.first_name.errors.0 }}</div>
+            {% endif %}
+          </div>
+          <div class="col-6">
+            <label for="lastName" class="form-label">Last Name</label>
+            <input type="text" class="form-control" id="lastName" name="last_name"
+                   placeholder="Doe" autocomplete="family-name"
+                   value="{{ signup_form.last_name.value|default:'' }}" required />
+            {% if signup_form.last_name.errors %}
+              <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ signup_form.last_name.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="mb-3">
+          <label for="email" class="form-label">Email</label>
+          <input type="email" class="form-control" id="email" name="email"
+                 placeholder="email@example.com" autocomplete="email"
+                 value="{{ signup_form.email.value|default:'' }}" required />
+          {% if signup_form.email.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ signup_form.email.errors.0 }}</div>
+          {% endif %}
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label">Password</label>
+          <input type="password" class="form-control" id="password" name="password"
+                 placeholder="••••••••" autocomplete="new-password" required />
+          {% if signup_form.password.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ signup_form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+        <div class="mb-3">
+          <label for="passwordConfirm" class="form-label">Confirm Password</label>
+          <input type="password" class="form-control" id="passwordConfirm" name="password_confirm"
+                 placeholder="••••••••" autocomplete="new-password" required />
+          {% if signup_form.password_confirm.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ signup_form.password_confirm.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <fieldset class="mb-4">
+          <legend class="form-label">I want to</legend>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="role-card d-flex flex-column gap-2 h-100" for="roleOrganizer">
+                <input type="radio" name="role" value="organizer" id="roleOrganizer" class="visually-hidden"
+                       {% if signup_form.role.value|default:'organizer' == 'organizer' %}checked{% endif %} />
+                <i class="bi bi-calendar-check text-primary fs-4"></i>
+                <span class="fw-bold" style="font-size: 0.875rem;">Organise events</span>
+                <span style="font-size: 0.7rem; color: var(--text-muted);">Create and manage your own events</span>
+              </label>
+            </div>
+            <div class="col-6">
+              <label class="role-card d-flex flex-column gap-2 h-100" for="roleAttendee">
+                <input type="radio" name="role" value="attendee" id="roleAttendee" class="visually-hidden"
+                       {% if signup_form.role.value == 'attendee' %}checked{% endif %} />
+                <i class="bi bi-ticket-perforated text-primary fs-4"></i>
+                <span class="fw-bold" style="font-size: 0.875rem;">Attend events</span>
+                <span style="font-size: 0.7rem; color: var(--text-muted);">Browse and register for events</span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+        {% if signup_form.role.errors %}
+          <div class="text-danger mt-1 mb-3" style="font-size: 0.8rem;">{{ signup_form.role.errors.0 }}</div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary w-100 py-3 fw-bold">Create account</button>
+      </form>
+
+      <p class="text-center mt-3 mb-0" style="font-size: 0.875rem; color: var(--text-muted);">
+        Already have an account? <a href="{% url 'accounts:login' %}" class="text-primary fw-bold text-decoration-none">Log in</a>
+      </p>
+    </div>
+  </div>
+
+  <footer class="mt-4 text-center">
+    <p style="color: #9ca3af; font-size: 0.7rem;">&copy; 2026 EventNow. All rights reserved.</p>
+    <div class="d-flex justify-content-center gap-3">
+      <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 0.75rem;">Privacy Policy</a>
+      <a href="#" class="text-decoration-none" style="color: var(--text-muted); font-size: 0.75rem;">Terms of Service</a>
+    </div>
+  </footer>
+</main>
+{% endblock %}

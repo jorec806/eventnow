@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block body %}
+
+<!-- Auth navbar -->
+<nav class="navbar navbar-eventnow navbar-expand-lg fixed-top px-4" aria-label="Organiser navigation">
+  <div class="container-fluid" style="max-width: 1180px; margin: 0 auto;">
+    <a class="navbar-brand fw-black text-primary fs-5" href="{% url 'events:dashboard' %}">EventNow</a>
+
+    <button class="navbar-toggler" type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#authNav"
+            aria-controls="authNav"
+            aria-expanded="false"
+            aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="authNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+        <li class="nav-item">
+          <a href="{% url 'events:dashboard' %}"
+             class="nav-link {% block nav_events %}{% endblock %}"
+             {% block nav_events_current %}{% endblock %}>
+            My Events
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'events:event_create' %}" class="nav-link">
+            Create Event
+          </a>
+        </li>
+        <li class="nav-item dropdown">
+          <button class="btn btn-outline-primary btn-sm dropdown-toggle d-flex align-items-center gap-2"
+                  type="button"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false">
+            <i class="bi bi-person-circle" aria-hidden="true"></i>
+            <span>{{ user.get_full_name|default:user.email }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li>
+              <h2 class="dropdown-header">{{ user.email }}</h2>
+            </li>
+            <li>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item">
+                  <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
+                  Log out
+                </button>
+              </form>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Main content -->
+<div class="main-content">
+  <div class="auth-page-container">
+
+    <!-- Django messages (success / error banners) -->
+    {% if messages %}
+      <div class="px-4 pb-3">
+        {% for message in messages %}
+          <div class="alert alert-eventnow-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+  </div>
+</div>
+
+{% endblock %}

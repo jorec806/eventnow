@@ -1,0 +1,127 @@
+{% extends "base_public.html" %}
+
+{% block title %}Register for {{ event.title }} - EventNow{% endblock %}
+
+{% block extra_css %}
+<style>
+  .session-checkbox-card {
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    padding: 1.125rem;
+    cursor: pointer;
+  }
+
+  .session-checkbox-card:has(input:checked) {
+    border-color: var(--primary);
+    background-color: #fdfcff;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<main style="padding-top: 2rem; padding-bottom: 4rem;">
+  <div class="container" style="max-width: 760px;">
+    <header class="text-center mb-5">
+      <a href="{% url 'events:public_event' event.slug %}" class="btn btn-outline-primary btn-sm mb-4">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+        Back to event
+      </a>
+      <h1 class="fw-extrabold mb-2" style="font-size: clamp(1.75rem, 4vw, 2.5rem);">
+        Register for {{ event.title }}
+      </h1>
+      <p class="label-upper mb-0">
+        {{ event.event_date }} · {{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}
+      </p>
+    </header>
+
+    <div class="card overflow-hidden">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <section class="p-4 p-md-5 border-bottom">
+          <h2 class="h5 fw-bold mb-3">Your Details</h2>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">First Name</label>
+              <input type="text" class="form-control" value="{{ user.first_name }}" readonly />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Last Name</label>
+              <input type="text" class="form-control" value="{{ user.last_name }}" readonly />
+            </div>
+            <div class="col-12">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-control" value="{{ user.email }}" readonly />
+            </div>
+          </div>
+        </section>
+
+        <section class="p-4 p-md-5">
+          <div class="mb-4">
+            <h2 class="h5 fw-bold mb-1">Choose Sessions</h2>
+            <p class="text-muted-custom mb-0">
+              Select the sessions you plan to attend. You can register without selecting sessions.
+            </p>
+          </div>
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-eventnow-error" role="alert">
+              {{ form.non_field_errors.0 }}
+            </div>
+          {% endif %}
+          {% if form.sessions.errors %}
+            <div class="alert alert-eventnow-error" role="alert">
+              {{ form.sessions.errors.0 }}
+            </div>
+          {% endif %}
+
+          {% if scheduled_sessions %}
+            <div class="d-flex flex-column gap-3">
+              {% for session in scheduled_sessions %}
+                <label class="session-checkbox-card d-block" for="session{{ session.pk }}">
+                  <input type="checkbox"
+                         id="session{{ session.pk }}"
+                         name="sessions"
+                         value="{{ session.pk }}"
+                         {% if session in form.sessions.value %}checked{% endif %}
+                         {% if session.is_full %}disabled{% endif %} />
+                  <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mt-2">
+                    <div>
+                      <span class="badge-primary-soft d-inline-block mb-3">{{ session.track.name }}</span>
+                      <h3 class="h6 fw-bold mb-1">{{ session.title }}</h3>
+                      <p class="text-muted-custom mb-2">
+                        {{ session.start_time|time:"H:i" }} - {{ session.end_time|time:"H:i" }}
+                      </p>
+                      <p class="text-muted-custom mb-0">Speaker: {{ session.speaker_name|default:"TBA" }}</p>
+                    </div>
+                    <div class="text-md-end">
+                      {% if session.is_full %}
+                        <span class="badge-danger-soft">Full</span>
+                      {% else %}
+                        <span class="badge-success-soft">
+                          {{ session.remaining_capacity }}/{{ session.capacity }} spots
+                        </span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </label>
+              {% endfor %}
+            </div>
+          {% else %}
+            <section class="border rounded p-4 text-center">
+              <h3 class="h5 mb-2">No sessions available yet</h3>
+              <p class="text-muted-custom mb-0">You can still register for the event.</p>
+            </section>
+          {% endif %}
+        </section>
+
+        <div class="p-4 border-top" style="background: rgba(243,243,243,0.85);">
+          <button type="submit" class="btn btn-primary w-100 py-3 fw-bold">
+            Complete Registration
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}
