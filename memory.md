@@ -1,7 +1,7 @@
 # EventNow — Memory & Checkpoint
 
 > Leer SIEMPRE al iniciar sesión antes de tocar código.
-> Última actualización: 2026-05-03
+> Última actualización: 2026-05-04
 
 ---
 
@@ -45,7 +45,10 @@ Verificación del 2026-05-04:
 - `./venv/bin/python -B manage.py test` pasa con 24 tests reales de Event CRUD, Track/Session CRUD, Schedule View, public event pages, attendee registration, Registration Manager, model business rules, navbar auth states, capacity, duplicados y permisos.
 - Los formularios de Event y Session usan dropdowns de hora de 30 minutos desde `06:00` hasta `00:00`; no aceptan horas manuales como `07:29`.
 - Rutas verificadas con Django Client usando host `localhost`: `/` 200, `/accounts/login/` 200, `/events/` 302 a login con `next`, `/browse/` 200.
-- No hay repo Git inicializado en esta carpeta.
+- Git está inicializado en rama `main`.
+- Commits checkpoint:
+  - `9c7ca84 Initial EventNow project version`
+  - `da3bf28 Polish authenticated page layout`
 
 **Próximo paso inmediato:**
 
@@ -125,7 +128,7 @@ Patrón recomendado ahora: Django server-rendered CRUD con `ModelForm`, `get_obj
 | Scheduling UI | Click-to-assign / forms simples. No drag-and-drop. |
 | Feedback | Django messages. No páginas separadas de confirmación. |
 | Delete | POST + confirmación Bootstrap modal. |
-| Profile | Modal desde sidebar. Sin página separada. |
+| Profile | Sin página separada por ahora. La navbar autenticada muestra usuario y dropdown con logout. |
 | File uploads | No. Cover image URL solo si sobra tiempo. |
 
 ---
@@ -549,3 +552,14 @@ Hacer después de que la app funcione localmente.
 - Próximo trabajo UX: Event Manager toolbar debajo del título, Schedule View sin panel lateral de unscheduled vacío, y verificación visual de Create Session.
 - Se revirtieron los intentos posteriores de rediseñar el layout auth (`auth-shell`, `auth-main`, `auth-container`, `auth-nav-container`) porque no resolvieron el problema visual.
 - Estado restaurado: `base_auth.html` usa nuevamente `main-content` + `auth-page-container`; las páginas auth vuelven a declarar su propio `<main class="p-4">`.
+- Checkpoint Git creado: `da3bf28 Polish authenticated page layout`.
+- Se ajustaron las páginas autenticadas para seguir el patrón visual del landing: `<main>` simple, secciones `.container` centradas y `max-width` explícito por pantalla.
+- Páginas auth actualizadas con secciones centradas: `dashboard.html`, `event_manager.html`, `event_form.html`, `track_form.html`, `session_form.html`, `schedule_view.html` y `registration_manager.html`.
+- Se removió CSS muerto de sidebar (`--sidebar-width`, `.sidebar`, `.sidebar-link`, etc.) porque ya no existe sidebar en el layout autenticado.
+- Se detectó caché agresiva del navegador al servir `static/css/eventnow.css`; si aparecen reglas viejas como `margin-left: var(--sidebar-width)`, abrir `/static/css/eventnow.css?v=2` y usar DevTools → Network → Disable cache → Empty Cache and Hard Reload.
+- Se corrigió el solapamiento real de `My Events`: `base_auth.html` ya no usa `fixed-top` en la navbar autenticada. La solución final es navbar autenticada en flujo normal + `.main-content` con padding normal.
+- `static/css/eventnow.css` ahora usa `.main-content { min-height: calc(100vh - var(--navbar-height)); padding: 1.5rem 1rem 3rem; }`.
+- En `My Events`, el botón `Create New Event` queda alineado a la izquierda junto con el título y la descripción.
+- Validación final de la ronda: `manage.py check` OK; `manage.py test` OK, 24 tests passing.
+- Pendiente antes de avanzar fuerte: crear dummy data, revisar visualmente todas las páginas con datos reales y resolver pendientes de `mejoras.md`.
+- Pendientes actuales de `mejoras.md`: mover toolbar de `Event Manager` debajo del título/descripción; decidir si `Unscheduled` en Schedule View se elimina o se mueve arriba; revisar cards de eventos con datos dummy; revisar Create Session visualmente.

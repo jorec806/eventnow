@@ -239,8 +239,8 @@ h4 {
    7. AUTHENTICATED LAYOUT
    ------------------------------------------------------------ */
 .main-content {
-  min-height: 100vh;
-  /*padding: calc(var(--navbar-height) + 2.25rem) 1rem 3rem;*/
+  min-height: calc(100vh - var(--navbar-height));
+  padding: 1.5rem 1rem 3rem;
   background-color: var(--bg-auth);
 }
 
@@ -298,6 +298,6 @@ h4 {
   }
 
   .main-content {
-    padding-top: calc(var(--navbar-height) + 1.5rem);
+    padding: 1rem 1rem 3rem;
   }
 }
