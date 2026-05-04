@@ -10,39 +10,40 @@
    ------------------------------------------------------------ */
 :root {
   /* Primary colors */
-  --primary:         #5625a8;
-  --primary-hover:   #3d1a7a;
-  --primary-light:   #ebddff;
+  --primary: #5625a8;
+  --primary-hover: #3d1a7a;
+  --primary-light: #ebddff;
 
   /* Backgrounds */
-  --bg-public:       #f9f9f9;   /* public pages: landing, browse, public event */
-  --bg-auth:         #f5f5f5;   /* authenticated pages: dashboard, event manager, etc. */
-  --card-bg:         #ffffff;
+  --bg-public: #f9f9f9;
+  /* public pages: landing, browse, public event */
+  --bg-auth: #f5f5f5;
+  /* authenticated pages: dashboard, event manager, etc. */
+  --card-bg: #ffffff;
 
   /* Text */
-  --text-main:       #1a1c1c;
-  --text-muted:      #4a4453;
+  --text-main: #1a1c1c;
+  --text-muted: #4a4453;
   --text-placeholder: #8d8498;
   --text-on-primary: #ffffff;
 
   /* Borders */
-  --border-color:    #ccc3d5;
-  --input-bg:        #f3f3f3;
+  --border-color: #ccc3d5;
+  --input-bg: #f3f3f3;
 
   /* Status */
-  --success:         #198754;
-  --danger:          #ba1a1a;
-  --warning:         #ffc107;
+  --success: #198754;
+  --danger: #ba1a1a;
+  --warning: #ffc107;
 
   /* Layout */
-  --sidebar-width:   240px;
-  --navbar-height:   64px;
+  --navbar-height: 64px;
 
   /* Components */
-  --card-radius:     12px;
-  --btn-radius:      8px;
-  --input-radius:    8px;
-  --card-shadow:     0 24px 48px -12px rgba(37, 0, 89, 0.08);
+  --card-radius: 12px;
+  --btn-radius: 8px;
+  --input-radius: 8px;
+  --card-shadow: 0 24px 48px -12px rgba(37, 0, 89, 0.08);
 }
 
 html {
@@ -58,10 +59,25 @@ body {
   background-color: var(--bg-public);
 }
 
-h1 { font-size: 3rem;    font-weight: 900; }
-h2 { font-size: 2rem;    font-weight: 800; }
-h3 { font-size: 1.25rem; font-weight: 700; }
-h4 { font-size: 1.125rem; font-weight: 700; }
+h1 {
+  font-size: 3rem;
+  font-weight: 900;
+}
+
+h2 {
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+h4 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
 
 .text-muted-custom {
   color: var(--text-muted) !important;
@@ -103,9 +119,17 @@ h4 { font-size: 1.125rem; font-weight: 700; }
   border-color: var(--primary);
 }
 
-.text-primary   { color: var(--primary) !important; }
-.bg-primary     { background-color: var(--primary) !important; }
-.border-primary { border-color: var(--primary) !important; }
+.text-primary {
+  color: var(--primary) !important;
+}
+
+.bg-primary {
+  background-color: var(--primary) !important;
+}
+
+.border-primary {
+  border-color: var(--primary) !important;
+}
 
 /* ------------------------------------------------------------
    4. CARDS
@@ -126,7 +150,7 @@ h4 { font-size: 1.125rem; font-weight: 700; }
   height: 132px;
   background:
     linear-gradient(135deg, rgba(86, 37, 168, 0.95), rgba(112, 67, 194, 0.85)),
-    repeating-linear-gradient(45deg, rgba(255,255,255,0.16) 0 1px, transparent 1px 14px);
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 14px);
 }
 
 /* ------------------------------------------------------------
@@ -212,75 +236,17 @@ h4 { font-size: 1.125rem; font-weight: 700; }
 }
 
 /* ------------------------------------------------------------
-   7. LAYOUT — SIDEBAR
+   7. AUTHENTICATED LAYOUT
    ------------------------------------------------------------ */
-.sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 100vh;
-  width: var(--sidebar-width);
-  background-color: #f9f9f9;
-  border-right: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  padding: 1.5rem 0;
-  z-index: 100;
-}
-
-.sidebar-brand {
-  padding: 0 1.25rem 1.5rem;
-  font-size: 1.125rem;
-  font-weight: 900;
-  color: var(--primary);
-}
-
-.sidebar-nav {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0 0.75rem;
-}
-
-.sidebar-link {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  border-radius: 8px;
-  color: var(--text-muted);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.9375rem;
-  transition: background 0.15s, color 0.15s;
-}
-
-.sidebar-link:hover {
-  background-color: var(--primary-light);
-  color: var(--primary);
-}
-
-.sidebar-link.active {
-  background-color: var(--primary-light);
-  color: var(--primary);
-  font-weight: 700;
-}
-
 .main-content {
   min-height: 100vh;
-  padding: calc(var(--navbar-height) + 1.5rem) 1rem 3rem;
+  /*padding: calc(var(--navbar-height) + 2.25rem) 1rem 3rem;*/
   background-color: var(--bg-auth);
 }
 
 .auth-page-container {
   width: 100%;
   max-width: 1180px;
-  margin: 0 auto;
-}
-
-.event-content-wrapper {
-  width: min(100%, 1040px);
   margin: 0 auto;
 }
 
@@ -331,12 +297,7 @@ h4 { font-size: 1.125rem; font-weight: 700; }
     min-width: 44px;
   }
 
-  /* Sidebar becomes offcanvas on mobile */
-  .sidebar {
-    display: none;
-  }
-
   .main-content {
-    padding-top: calc(var(--navbar-height) + 1rem);
+    padding-top: calc(var(--navbar-height) + 1.5rem);
   }
 }

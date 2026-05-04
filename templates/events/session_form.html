@@ -5,77 +5,79 @@
 {% block nav_events_current %}aria-current="page"{% endblock %}
 
 {% block content %}
-<main class="p-4">
-  <div class="mb-4">
+<main class="py-4">
+  <section class="container pb-3" style="max-width: 760px;">
     <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-outline-primary btn-sm mb-3">
       <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
       Back to manager
     </a>
     <p class="label-upper mb-2">{{ event.title }} · {{ track.name }}</p>
     <h1 class="h2 mb-1">{{ page_title }}</h1>
-  </div>
+  </section>
 
-  <section class="card p-4" style="max-width: 760px;">
-    <form method="post" novalidate>
-      {% csrf_token %}
-      {% if form.non_field_errors %}
-        <div class="alert alert-eventnow-error" role="alert">{{ form.non_field_errors.0 }}</div>
-      {% endif %}
-
-      <div class="mb-3">
-        <label for="{{ form.title.id_for_label }}" class="form-label">Title</label>
-        {{ form.title }}
-        {% if form.title.errors %}
-          <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.title.errors.0 }}</div>
+  <section class="container pb-5" style="max-width: 760px;">
+    <div class="card p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-eventnow-error" role="alert">{{ form.non_field_errors.0 }}</div>
         {% endif %}
-      </div>
 
-      <div class="mb-3">
-        <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
-        {{ form.description }}
-        {% if form.description.errors %}
-          <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.description.errors.0 }}</div>
-        {% endif %}
-      </div>
-
-      <div class="mb-3">
-        <label for="{{ form.speaker_name.id_for_label }}" class="form-label">Speaker</label>
-        {{ form.speaker_name }}
-        {% if form.speaker_name.errors %}
-          <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.speaker_name.errors.0 }}</div>
-        {% endif %}
-      </div>
-
-      <div class="row g-3 mb-3">
-        <div class="col-md-6">
-          <label for="{{ form.start_time.id_for_label }}" class="form-label">Start time</label>
-          {{ form.start_time }}
-          {% if form.start_time.errors %}
-            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.start_time.errors.0 }}</div>
+        <div class="mb-3">
+          <label for="{{ form.title.id_for_label }}" class="form-label">Title</label>
+          {{ form.title }}
+          {% if form.title.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.title.errors.0 }}</div>
           {% endif %}
         </div>
-        <div class="col-md-6">
-          <label for="{{ form.end_time.id_for_label }}" class="form-label">End time</label>
-          {{ form.end_time }}
-          {% if form.end_time.errors %}
-            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.end_time.errors.0 }}</div>
+
+        <div class="mb-3">
+          <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+          {{ form.description }}
+          {% if form.description.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.description.errors.0 }}</div>
           {% endif %}
         </div>
-      </div>
 
-      <div class="mb-4">
-        <label for="{{ form.capacity.id_for_label }}" class="form-label">Capacity</label>
-        {{ form.capacity }}
-        {% if form.capacity.errors %}
-          <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.capacity.errors.0 }}</div>
-        {% endif %}
-      </div>
+        <div class="mb-3">
+          <label for="{{ form.speaker_name.id_for_label }}" class="form-label">Speaker</label>
+          {{ form.speaker_name }}
+          {% if form.speaker_name.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.speaker_name.errors.0 }}</div>
+          {% endif %}
+        </div>
 
-      <div class="d-flex flex-column flex-sm-row gap-2">
-        <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
-        <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-outline-primary">Cancel</a>
-      </div>
-    </form>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label for="{{ form.start_time.id_for_label }}" class="form-label">Start time</label>
+            {{ form.start_time }}
+            {% if form.start_time.errors %}
+              <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.start_time.errors.0 }}</div>
+            {% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.end_time.id_for_label }}" class="form-label">End time</label>
+            {{ form.end_time }}
+            {% if form.end_time.errors %}
+              <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.end_time.errors.0 }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="{{ form.capacity.id_for_label }}" class="form-label">Capacity</label>
+          {{ form.capacity }}
+          {% if form.capacity.errors %}
+            <div class="text-danger mt-1" style="font-size: 0.8rem;">{{ form.capacity.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row gap-2">
+          <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+          <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-outline-primary">Cancel</a>
+        </div>
+      </form>
+    </div>
   </section>
 </main>
 {% endblock %}

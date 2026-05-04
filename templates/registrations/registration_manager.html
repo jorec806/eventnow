@@ -5,57 +5,62 @@
 {% block nav_events_current %}aria-current="page"{% endblock %}
 
 {% block content %}
-<main class="p-4">
-  <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-start gap-3 mb-4">
-    <div>
-      <a href="{% url 'events:dashboard' %}" class="btn btn-outline-primary btn-sm mb-3">
-        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
-        Back to events
-      </a>
-      <p class="label-upper mb-2">Registration manager</p>
-      <h1 class="h2 mb-1">{{ event.title }}</h1>
-      <p class="text-muted-custom mb-0">Track attendees, selected sessions and session capacity.</p>
+<main class="py-4">
+  <section class="container pb-3" style="max-width: 1120px;">
+    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-start gap-3">
+      <div>
+        <a href="{% url 'events:dashboard' %}" class="btn btn-outline-primary btn-sm mb-3">
+          <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+          Back to events
+        </a>
+        <p class="label-upper mb-2">Registration manager</p>
+        <h1 class="h2 mb-1">{{ event.title }}</h1>
+        <p class="text-muted-custom mb-0">Track attendees, selected sessions and session capacity.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'events:event_schedule' event.pk %}" class="btn btn-outline-primary">
+          <i class="bi bi-table me-1" aria-hidden="true"></i>
+          Schedule
+        </a>
+        <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-primary">
+          <i class="bi bi-sliders me-1" aria-hidden="true"></i>
+          Manage Event
+        </a>
+      </div>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-      <a href="{% url 'events:event_schedule' event.pk %}" class="btn btn-outline-primary">
-        <i class="bi bi-table me-1" aria-hidden="true"></i>
-        Schedule
-      </a>
-      <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-primary">
-        <i class="bi bi-sliders me-1" aria-hidden="true"></i>
-        Manage Event
-      </a>
-    </div>
-  </div>
+  </section>
 
-  <div class="row g-3 mb-4">
-    <div class="col-md-4">
-      <section class="card p-4">
-        <p class="label-upper mb-2">Confirmed registrations</p>
-        <p class="fw-black mb-0" style="font-size: 2rem; color: var(--primary);">{{ confirmed_registrations }}</p>
-      </section>
+  <section class="container pb-4" style="max-width: 1120px;">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <section class="card p-4">
+          <p class="label-upper mb-2">Confirmed registrations</p>
+          <p class="fw-black mb-0" style="font-size: 2rem; color: var(--primary);">{{ confirmed_registrations }}</p>
+        </section>
+      </div>
+      <div class="col-md-4">
+        <section class="card p-4">
+          <p class="label-upper mb-2">Total records</p>
+          <p class="fw-black mb-0" style="font-size: 2rem; color: var(--primary);">{{ registrations|length }}</p>
+        </section>
+      </div>
+      <div class="col-md-4">
+        <section class="card p-4">
+          <p class="label-upper mb-2">Most popular session</p>
+          {% if most_popular %}
+            <p class="fw-bold mb-0">{{ most_popular.session.title }}</p>
+            <p class="text-muted-custom mb-0">{{ most_popular.confirmed_count }} attendees</p>
+          {% else %}
+            <p class="text-muted-custom mb-0">No sessions yet</p>
+          {% endif %}
+        </section>
+      </div>
     </div>
-    <div class="col-md-4">
-      <section class="card p-4">
-        <p class="label-upper mb-2">Total records</p>
-        <p class="fw-black mb-0" style="font-size: 2rem; color: var(--primary);">{{ registrations|length }}</p>
-      </section>
-    </div>
-    <div class="col-md-4">
-      <section class="card p-4">
-        <p class="label-upper mb-2">Most popular session</p>
-        {% if most_popular %}
-          <p class="fw-bold mb-0">{{ most_popular.session.title }}</p>
-          <p class="text-muted-custom mb-0">{{ most_popular.confirmed_count }} attendees</p>
-        {% else %}
-          <p class="text-muted-custom mb-0">No sessions yet</p>
-        {% endif %}
-      </section>
-    </div>
-  </div>
+  </section>
 
-  <div class="row g-4 align-items-start">
-    <div class="col-xl-8">
+  <section class="container pb-5" style="max-width: 1120px;">
+    <div class="row g-4 align-items-start">
+      <div class="col-xl-8">
       <section class="card overflow-hidden">
         <div class="p-4 border-bottom">
           <h2 class="h5 mb-1">Attendees</h2>
@@ -112,9 +117,9 @@
           </section>
         {% endif %}
       </section>
-    </div>
+      </div>
 
-    <aside class="col-xl-4">
+      <aside class="col-xl-4">
       <section class="card p-4">
         <h2 class="h5 mb-3">Session Capacity</h2>
         {% if session_summaries %}
@@ -152,7 +157,8 @@
           <p class="text-muted-custom mb-0">Add sessions to track capacity.</p>
         {% endif %}
       </section>
-    </aside>
-  </div>
+      </aside>
+    </div>
+  </section>
 </main>
 {% endblock %}
