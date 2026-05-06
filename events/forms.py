@@ -105,7 +105,7 @@ class TrackForm(forms.ModelForm):
 
     class Meta:
         model = Track
-        fields = ["name", "description", "order"]
+        fields = ["name", "description"]
         widgets = {
             "name": forms.TextInput(
                 attrs={
@@ -118,12 +118,6 @@ class TrackForm(forms.ModelForm):
                     "class": "form-control",
                     "placeholder": "Describe this track.",
                     "rows": 3,
-                }
-            ),
-            "order": forms.NumberInput(
-                attrs={
-                    "class": "form-control",
-                    "min": 0,
                 }
             ),
         }

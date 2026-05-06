@@ -164,7 +164,7 @@ h4 {
 }
 
 .track-prototype-card {
-  border-left: 4px solid var(--primary);
+  border-left: 6px solid var(--primary);
   transition: box-shadow 0.15s;
 }
 
@@ -175,19 +175,28 @@ h4 {
 .track-prototype-header {
   align-items: center;
   cursor: pointer;
+  padding-left: 1.625rem !important;
+}
+
+.track-prototype-chevron {
+  transition: transform 0.15s;
+}
+
+.track-prototype-header.collapsed .track-prototype-chevron {
+  transform: rotate(180deg);
 }
 
 .track-prototype-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 10px;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
   background-color: var(--primary-light);
   color: var(--primary);
-  font-size: 1.35rem;
+  font-size: 1.45rem;
 }
 
 .track-prototype-title {
-  font-size: 1.125rem;
+  font-size: 1.35rem;
   font-weight: 800;
   line-height: 1.15;
 }
@@ -199,16 +208,17 @@ h4 {
 }
 
 .track-prototype-body {
-  padding-left: calc(1.25rem + 48px + 1rem);
+  padding-left: calc(1.625rem + 56px + 1rem);
 }
 
 .track-prototype-session {
-  background-color: var(--bg-public);
+  background-color: #f6f6f6;
+  border-radius: 8px !important;
   transition: background-color 0.15s;
 }
 
 .track-prototype-session:hover {
-  background-color: var(--primary-light);
+  background-color: #f1eef7;
 }
 
 .track-prototype-time {
@@ -245,19 +255,20 @@ h4 {
 
 .track-prototype-add {
   align-items: center;
-  border: 2px dashed var(--border-color);
+  border: 2px dashed rgba(204, 195, 213, 0.65);
   border-radius: 8px;
-  color: var(--text-muted);
+  color: rgba(74, 68, 83, 0.58);
   display: flex;
+  font-size: 1.05rem;
   font-weight: 700;
   justify-content: center;
-  min-height: 54px;
+  min-height: 60px;
   text-decoration: none;
   transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
 
 .track-prototype-add:hover {
-  background-color: var(--primary-light);
+  background-color: rgba(235, 221, 255, 0.35);
   border-color: var(--primary);
   color: var(--primary);
 }

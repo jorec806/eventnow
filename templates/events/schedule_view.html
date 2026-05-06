@@ -7,139 +7,92 @@
 {% block content %}
 <main class="py-4">
   <section class="container pb-3" style="max-width: 1120px;">
-    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-start gap-3">
-      <div>
-        <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-outline-primary btn-sm mb-3">
-          <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
-          Back to manager
-        </a>
-        <p class="label-upper mb-2">Schedule</p>
-        <h1 class="h2 mb-1">{{ event.title }}</h1>
-        <p class="text-muted-custom mb-0">Review sessions arranged by track and time slot.</p>
-      </div>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-primary">
-          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-          Manage Sessions
-        </a>
-        <a href="{% url 'events:event_registrations' event.pk %}" class="btn btn-outline-primary">
-          <i class="bi bi-people me-1" aria-hidden="true"></i>
-          Registrations
-        </a>
-      </div>
+    <div>
+      <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-outline-primary btn-sm mb-3">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+        Back to manager
+      </a>
+      <p class="label-upper mb-2">Schedule</p>
+      <h1 class="h2 mb-1">{{ event.title }}</h1>
+      <p class="text-muted-custom mb-0">Review sessions arranged by track and time slot.</p>
     </div>
   </section>
 
   {% if tracks %}
     <section class="container pb-5" style="max-width: 1120px;">
-      <div class="row g-4 align-items-start">
-        <div class="col-xl-9">
-          {% if schedule_rows %}
-            <section class="card overflow-hidden">
-              <div class="table-responsive">
-                <table class="table align-middle mb-0" aria-label="Event schedule grid">
-                  <thead>
-                    <tr>
-                      <th scope="col" class="bg-light text-end" style="width: 96px;">Time</th>
-                      {% for track in tracks %}
-                        <th scope="col" class="text-center">
-                          <span class="label-upper d-block text-primary mb-1">Track {{ track.order }}</span>
-                          <span class="fw-bold">{{ track.name }}</span>
-                        </th>
-                      {% endfor %}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {% for row in schedule_rows %}
-                      <tr>
-                        <th scope="row" class="bg-light text-end text-muted-custom">
-                          {{ row.start_time|time:"H:i" }}
-                        </th>
-                        {% for cell in row.cells %}
-                          <td style="min-width: 220px;">
-                            {% if cell.session %}
-                              <article class="rounded p-3 h-100" style="border-left: 4px solid var(--primary); background: var(--primary-light);">
-                                <div class="d-flex justify-content-between align-items-start gap-2">
-                                  <div>
-                                    <h2 class="h6 mb-1">{{ cell.session.title }}</h2>
-                                    <p class="text-muted-custom mb-2">
-                                      {{ cell.session.start_time|time:"H:i" }} - {{ cell.session.end_time|time:"H:i" }}
-                                    </p>
-                                  </div>
-                                  <a href="{% url 'events:session_edit' event.pk cell.session.pk %}"
-                                     class="btn btn-outline-primary btn-sm">
-                                    Edit
-                                  </a>
-                                </div>
-                                <p class="text-muted-custom mb-0">
-                                  Speaker: {{ cell.session.speaker_name|default:"TBA" }}
-                                  <br />
-                                  Capacity: {{ cell.session.capacity }}
+      {% if schedule_rows %}
+        <section class="card overflow-hidden">
+          <div class="table-responsive">
+            <table class="table align-middle mb-0" aria-label="Event schedule grid">
+              <thead>
+                <tr>
+                  <th scope="col" class="bg-light text-end" style="width: 96px;">Time</th>
+                  {% for track in tracks %}
+                    <th scope="col" class="text-center">
+                      <span class="label-upper d-block text-primary mb-1">Track {{ track.order }}</span>
+                      <span class="fw-bold">{{ track.name }}</span>
+                    </th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in schedule_rows %}
+                  <tr>
+                    <th scope="row" class="bg-light text-end text-muted-custom">
+                      {{ row.start_time|time:"H:i" }}
+                    </th>
+                    {% for cell in row.cells %}
+                      <td style="min-width: 220px;">
+                        {% if cell.session %}
+                          <article class="rounded p-3 h-100" style="border-left: 4px solid var(--primary); background: var(--primary-light);">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                              <div>
+                                <h2 class="h6 mb-1">{{ cell.session.title }}</h2>
+                                <p class="text-muted-custom mb-2">
+                                  {{ cell.session.start_time|time:"H:i" }} - {{ cell.session.end_time|time:"H:i" }}
                                 </p>
-                              </article>
-                            {% elif cell.is_continuation %}
-                              <div class="rounded p-3 h-100 text-center text-muted-custom" style="background: var(--input-bg);">
-                                Continues
                               </div>
-                            {% else %}
-                              <a href="{% url 'events:session_create' event.pk cell.track.pk %}"
-                                 class="d-flex align-items-center justify-content-center rounded text-decoration-none text-muted-custom"
-                                 style="min-height: 96px; border: 2px dashed var(--border-color);">
-                                <span>
-                                  <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
-                                  Add Session
-                                </span>
+                              <a href="{% url 'events:session_edit' event.pk cell.session.pk %}"
+                                 class="btn btn-outline-primary btn-sm">
+                                Edit
                               </a>
-                            {% endif %}
-                          </td>
-                        {% endfor %}
-                      </tr>
+                            </div>
+                            <p class="text-muted-custom mb-0">
+                              Speaker: {{ cell.session.speaker_name|default:"TBA" }}
+                              <br />
+                              Capacity: {{ cell.session.capacity }}
+                            </p>
+                          </article>
+                        {% else %}
+                          <a href="{% url 'events:session_create' event.pk cell.track.pk %}"
+                             class="d-flex align-items-center justify-content-center rounded text-decoration-none text-muted-custom"
+                             style="min-height: 96px; border: 2px dashed var(--border-color);">
+                            <span>
+                              <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
+                              Add Session
+                            </span>
+                          </a>
+                        {% endif %}
+                      </td>
                     {% endfor %}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          {% else %}
-            <section class="card p-5 text-center">
-              <i class="bi bi-table text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
-              <h2 class="h4 mb-2">No scheduled sessions yet</h2>
-              <p class="text-muted-custom mb-4">
-                Add start and end times to sessions so they appear in the schedule.
-              </p>
-              <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-primary align-self-center">
-                Manage Sessions
-              </a>
-            </section>
-          {% endif %}
-        </div>
-
-        <aside class="col-xl-3">
-          <section class="card p-4">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <h2 class="h5 mb-0">Unscheduled</h2>
-              <span class="badge-primary-soft">{{ unscheduled_sessions|length }}</span>
-            </div>
-
-            {% if unscheduled_sessions %}
-              <div class="d-flex flex-column gap-3">
-                {% for session in unscheduled_sessions %}
-                  <article class="border rounded p-3">
-                    <h3 class="h6 mb-1">{{ session.title }}</h3>
-                    <p class="text-muted-custom mb-2">
-                      {{ session.track.name }} · {{ session.speaker_name|default:"TBA" }}
-                    </p>
-                    <a href="{% url 'events:session_edit' event.pk session.pk %}" class="btn btn-outline-primary btn-sm">
-                      Add Time
-                    </a>
-                  </article>
+                  </tr>
                 {% endfor %}
-              </div>
-            {% else %}
-              <p class="text-muted-custom mb-0">All sessions with times are visible in the schedule.</p>
-            {% endif %}
-          </section>
-        </aside>
-      </div>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% else %}
+        <section class="card p-5 text-center">
+          <i class="bi bi-table text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
+          <h2 class="h4 mb-2">No scheduled sessions yet</h2>
+          <p class="text-muted-custom mb-4">
+            Add start and end times to sessions so they appear in the schedule.
+          </p>
+          <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-primary align-self-center">
+            Manage Sessions
+          </a>
+        </section>
+      {% endif %}
     </section>
   {% else %}
     <section class="container pb-5" style="max-width: 1120px;">

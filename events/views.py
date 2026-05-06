@@ -1,6 +1,7 @@
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Max, Prefetch
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -10,6 +11,25 @@ from registrations.models import Registration, RegistrationSession
 
 from .forms import EventForm, SessionForm, TrackForm
 from .models import Event, Session, Track, minutes_to_time, time_to_minutes
+
+
+def get_event_publish_blockers(event):
+    tracks = list(event.tracks.prefetch_related("sessions"))
+    if not tracks:
+        return ["Add at least one track before publishing this event."]
+
+    sessions = [session for track in tracks for session in track.sessions.all()]
+    if not sessions:
+        return ["Add at least one session before publishing this event."]
+
+    blockers = []
+    for session in sessions:
+        try:
+            session.full_clean()
+        except ValidationError:
+            blockers.append(f"Fix the schedule for '{session.title}' before publishing.")
+
+    return blockers
 
 
 @organizer_required
@@ -70,6 +90,14 @@ def event_publish_view(request, pk):
         return HttpResponseNotAllowed(["POST"])
 
     event = get_object_or_404(Event, pk=pk, organizer=request.user)
+
+    if not event.is_published:
+        blockers = get_event_publish_blockers(event)
+        if blockers:
+            for blocker in blockers:
+                messages.error(request, blocker)
+            return redirect("events:event_manage", pk=event.pk)
+
     event.is_published = not event.is_published
     event.save()
 
@@ -148,24 +176,20 @@ def build_schedule_rows(tracks):
         cells = []
         for track in tracks:
             starting_session = None
-            is_continuation = False
 
             for session in track.sessions.all():
                 if not session.start_time or not session.end_time:
                     continue
                 session_start = time_to_minutes(session.start_time)
                 session_end = time_to_minutes(session.end_time)
-                if session_start == current_slot:
+                if session_start <= current_slot < session_end:
                     starting_session = session
                     break
-                if session_start < current_slot < session_end:
-                    is_continuation = True
 
             cells.append(
                 {
                     "track": track,
                     "session": starting_session,
-                    "is_continuation": is_continuation,
                 }
             )
 
@@ -192,12 +216,6 @@ def event_schedule_view(request, pk):
     event = get_owned_event(request, pk)
     tracks = list(event.tracks.prefetch_related("sessions"))
     schedule_rows = build_schedule_rows(tracks)
-    unscheduled_sessions = [
-        session
-        for track in tracks
-        for session in track.sessions.all()
-        if not session.start_time or not session.end_time
-    ]
 
     return render(
         request,
@@ -206,7 +224,6 @@ def event_schedule_view(request, pk):
             "event": event,
             "tracks": tracks,
             "schedule_rows": schedule_rows,
-            "unscheduled_sessions": unscheduled_sessions,
         },
     )
 
@@ -271,6 +288,8 @@ def track_create_view(request, pk):
     if form.is_valid():
         track = form.save(commit=False)
         track.event = event
+        last_order = event.tracks.aggregate(Max("order"))["order__max"] or 0
+        track.order = last_order + 1
         track.save()
         messages.success(request, "Track created successfully.")
         return redirect("events:event_manage", pk=event.pk)

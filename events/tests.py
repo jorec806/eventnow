@@ -105,6 +105,14 @@ class EventCrudTests(TestCase):
             title="Publish Delete Event",
             event_date="2026-08-01",
         )
+        track = Track.objects.create(event=event, name="Main Track", order=1)
+        Session.objects.create(
+            track=track,
+            title="Publishable Session",
+            start_time=time(9, 0),
+            end_time=time(10, 0),
+            capacity=50,
+        )
 
         self.client.login(username="organizer@example.com", password="pass12345")
         response = self.client.get(reverse("events:event_publish", args=[event.pk]))
@@ -135,6 +143,48 @@ class EventCrudTests(TestCase):
         response = self.client.post(reverse("events:event_delete", args=[event.pk]))
         self.assertRedirects(response, reverse("events:dashboard"))
         self.assertFalse(Event.objects.filter(pk=event.pk).exists())
+
+    def test_publish_requires_minimum_event_content(self):
+        event = Event.objects.create(
+            organizer=self.organizer,
+            title="Empty Draft",
+            event_date="2026-08-02",
+        )
+
+        self.client.login(username="organizer@example.com", password="pass12345")
+        response = self.client.post(
+            reverse("events:event_publish", args=[event.pk]),
+            follow=True,
+        )
+        event.refresh_from_db()
+
+        self.assertRedirects(response, reverse("events:event_manage", args=[event.pk]))
+        self.assertFalse(event.is_published)
+        self.assertContains(response, "Add at least one track")
+
+        track = Track.objects.create(event=event, name="Main Track", order=1)
+        response = self.client.post(
+            reverse("events:event_publish", args=[event.pk]),
+            follow=True,
+        )
+        event.refresh_from_db()
+
+        self.assertRedirects(response, reverse("events:event_manage", args=[event.pk]))
+        self.assertFalse(event.is_published)
+        self.assertContains(response, "Add at least one session")
+
+        Session.objects.create(
+            track=track,
+            title="Ready Session",
+            start_time=time(9, 0),
+            end_time=time(10, 0),
+            capacity=50,
+        )
+        response = self.client.post(reverse("events:event_publish", args=[event.pk]))
+        event.refresh_from_db()
+
+        self.assertRedirects(response, reverse("events:dashboard"))
+        self.assertTrue(event.is_published)
 
 
 class TrackSessionCrudTests(TestCase):
@@ -178,17 +228,18 @@ class TrackSessionCrudTests(TestCase):
         self.client.login(username="track-owner@example.com", password="pass12345")
         response = self.client.post(
             reverse("events:track_create", args=[self.event.pk]),
-            {"name": "Track 1", "description": "First track", "order": 1},
+            {"name": "Track 1", "description": "First track"},
         )
         self.assertRedirects(response, reverse("events:event_manage", args=[self.event.pk]))
         self.assertEqual(self.event.tracks.count(), 1)
+        self.assertEqual(self.event.tracks.get(name="Track 1").order, 1)
 
         for order in range(2, 5):
             Track.objects.create(event=self.event, name=f"Track {order}", order=order)
 
         response = self.client.post(
             reverse("events:track_create", args=[self.event.pk]),
-            {"name": "Track 5", "description": "Too many", "order": 5},
+            {"name": "Track 5", "description": "Too many"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "more than 4 tracks")
@@ -200,7 +251,7 @@ class TrackSessionCrudTests(TestCase):
         self.client.login(username="track-owner@example.com", password="pass12345")
         response = self.client.post(
             reverse("events:track_edit", args=[self.event.pk, track.pk]),
-            {"name": "Updated Track", "description": "Updated", "order": 2},
+            {"name": "Updated Track", "description": "Updated"},
         )
         track.refresh_from_db()
         self.assertRedirects(response, reverse("events:event_manage", args=[self.event.pk]))
@@ -352,7 +403,7 @@ class ScheduleViewTests(TestCase):
         response = self.client.get(reverse("events:event_schedule", args=[self.event.pk]))
         self.assertEqual(response.status_code, 404)
 
-    def test_schedule_view_shows_tracks_sessions_and_unscheduled_sessions(self):
+    def test_schedule_view_shows_tracks_and_scheduled_sessions(self):
         Session.objects.create(
             track=self.main_track,
             title="Opening Keynote",
@@ -386,8 +437,8 @@ class ScheduleViewTests(TestCase):
         self.assertContains(response, "09:30")
         self.assertContains(response, "Opening Keynote")
         self.assertContains(response, "Django Workshop")
-        self.assertContains(response, "Needs a Time")
-        self.assertContains(response, "Unscheduled")
+        self.assertNotContains(response, "Needs a Time")
+        self.assertNotContains(response, "Unscheduled")
 
 
 class PublicRegistrationTests(TestCase):
