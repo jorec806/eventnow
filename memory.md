@@ -1,7 +1,7 @@
 # EventNow — Memory & Checkpoint
 
 > Leer SIEMPRE al iniciar sesión antes de tocar código.
-> Última actualización: 2026-05-04
+> Última actualización: 2026-05-06
 
 ---
 
@@ -38,24 +38,26 @@ Objetivo: máxima claridad para el assessment y la entrevista, sin sobrearquitec
 
 **Estado general:** A1 Design Document entregado. El proyecto Django carga correctamente en local. La capa de modelos, Django Admin, auth, routing base, Event CRUD, Event Manager, Schedule View, public event pages, attendee registration, Registration Manager y polish/test coverage están avanzados. Fase 2, Fase 2A, Fase 3, Fase 4, Fase 5, Fase 6, Fase 7 y Fase 8 están completas siguiendo Django server-side templates, Bootstrap, forms, views simples, messages, POST actions y ownership/role checks. EventNow usa eventos de un solo día con `event_date`, `start_time` y `end_time`; las sesiones usan solo hora, sin fecha propia.
 
-Verificación del 2026-05-04:
+Verificación del 2026-05-06:
 
 - `./venv/bin/python -B manage.py check` pasa sin errores.
 - Migraciones aplicadas: `accounts`, `events`, `registrations`.
-- `./venv/bin/python -B manage.py test` pasa con 24 tests reales de Event CRUD, Track/Session CRUD, Schedule View, public event pages, attendee registration, Registration Manager, model business rules, navbar auth states, capacity, duplicados y permisos.
+- `./venv/bin/python -B manage.py test` pasa con 27 tests reales de Event CRUD, Track/Session CRUD, Schedule View, public event pages, attendee registration, Registration Manager, model business rules, navbar auth states, capacity, duplicados, permisos y session color classes.
 - Los formularios de Event y Session usan dropdowns de hora de 30 minutos desde `06:00` hasta `00:00`; no aceptan horas manuales como `07:29`.
-- Rutas verificadas con Django Client usando host `localhost`: `/` 200, `/accounts/login/` 200, `/events/` 302 a login con `next`, `/browse/` 200.
+- Rutas verificadas con Django Client usando host `127.0.0.1:8000` cuando aplica.
 - Git está inicializado en rama `main`.
 - Commits checkpoint:
   - `9c7ca84 Initial EventNow project version`
   - `da3bf28 Polish authenticated page layout`
+  - `90ecbb4 Fix auth navbar spacing checkpoint`
+  - `1c52ba6 Add demo data docs and landing events`
+  - `a25105e Polish event manager and schedule views`
 
 **Próximo paso inmediato:**
 
-1. Hacer testing manual completo del flujo organizer y attendee.
-2. Crear datos dummy defendibles: mínimo 5 eventos, 3 tracks por evento y 4-6 sesiones por track.
-3. Revisar `mejoras.md` y corregir solo problemas necesarios para cumplir spec y mejorar UX.
-4. Luego iniciar Fase 9 — Advanced Feature con una opción simple y defendible.
+1. Terminar UI polish de páginas restantes y testing manual completo del flujo organizer y attendee.
+2. Revisar `mejoras.md` y corregir solo problemas necesarios para cumplir spec y mejorar UX.
+3. Luego iniciar Fase 9 — Advanced Feature con una opción simple y defendible: AI attendee assistant para recomendar sesiones según preferencias, ayudar a seleccionar/registrar sessions y mostrar recordatorios simples dentro de la app.
 
 ---
 
@@ -414,15 +416,15 @@ Mantener simple. No drag-and-drop.
 
 ### Fase 9 — Advanced Feature (Rubric 5.1) ⬜
 
-Opción recomendada: AI-powered agenda generator.
+Opción recomendada actual: AI attendee assistant simple y defendible.
 
-- [ ] Botón "Generate with AI" en event manager o event form.
-- [ ] Organizer describe el evento en texto.
+- [ ] Attendee describe preferencias en texto natural.
 - [ ] Server-side view llama al LLM usando API key del curso.
-- [ ] Genera sugerencias de tracks/sessions/horarios.
-- [ ] Usuario revisa y guarda/edit manualmente.
+- [ ] El asistente recomienda sessions existentes que matchean preferencias.
+- [ ] El asistente puede preseleccionar sessions en el registration flow o guiar al attendee hacia el registro.
+- [ ] Mostrar recordatorios simples dentro de la app para sessions seleccionadas, sin integración externa de calendario.
 
-No implementar chatbot básico salvo fallback; vale menos y es menos defendible para EventNow.
+Evitar sobrecomplicar: no calendar API externa, no booking engine separado, no arquitectura de chat persistente pesada. Mantenerlo alineado con Applied Class 7: server-side Django, prompt claro, respuesta simple y UI entendible.
 
 ### Fase 10 — Deployment (Rubric 1.1) ⬜
 
@@ -563,3 +565,15 @@ Hacer después de que la app funcione localmente.
 - Validación final de la ronda: `manage.py check` OK; `manage.py test` OK, 24 tests passing.
 - Pendiente antes de avanzar fuerte: crear dummy data, revisar visualmente todas las páginas con datos reales y resolver pendientes de `mejoras.md`.
 - Pendientes actuales de `mejoras.md`: mover toolbar de `Event Manager` debajo del título/descripción; decidir si `Unscheduled` en Schedule View se elimina o se mueve arriba; revisar cards de eventos con datos dummy; revisar Create Session visualmente.
+
+2026-05-06:
+
+- Se consolidó `Event Manager` con diseño final dinámico: tracks expandibles, sessions internas, edit/delete por track/session y botón inferior dashed `Add session`.
+- Se eliminó `Order` de los formularios visibles de Track; el modelo mantiene `order` internamente y `track_create_view` lo asigna automáticamente como último order + 1.
+- `Publish` ahora valida contenido mínimo antes de publicar: al menos 1 track, al menos 1 session y sessions válidas según `full_clean()`. No se bloquean gaps horarios porque no se modelan breaks.
+- `Schedule View` quedó como página especializada de visualización/edición puntual de horario: sin panel lateral `Unscheduled` y sin botones superiores de `Manage Sessions`/`Registrations`.
+- En Schedule, las sesiones largas se repiten en cada bloque de 30 minutos que ocupan; ya no aparece el texto `Continues`.
+- Se agregó color coding simple para sessions: `Session.color_class` calcula una clase `light-*` usando `session.pk` sobre 20 variantes pastel. No hay migración ni campo nuevo.
+- Los colores de sessions se aplican de forma consistente en `Event Manager` y `Schedule View`.
+- Validación final de la ronda: `manage.py check` OK; `manage.py test` OK, 27 tests passing.
+- Próximo trabajo al volver: terminar UI design restante, probar funcionalidad completa con datos dummy y luego avanzar a Fase 9 con AI attendee assistant simple.

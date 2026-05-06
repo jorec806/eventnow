@@ -143,7 +143,7 @@
           <div class="collapse show track-prototype-body px-4 pb-4" id="trackContent{{ track.pk }}">
             <div class="d-flex flex-column gap-3">
               {% for session in track.sessions.all %}
-                <article class="track-prototype-session p-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                <article class="track-prototype-session session-color-card {{ session.color_class }} p-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
                   <div class="d-flex align-items-center gap-4">
                     <div class="track-prototype-time text-center flex-shrink-0">
                       {% if session.start_time and session.end_time %}

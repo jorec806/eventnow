@@ -221,6 +221,135 @@ h4 {
   background-color: #f1eef7;
 }
 
+.session-color-card {
+  border-left: 4px solid var(--session-accent, var(--primary));
+  background-color: var(--session-bg, var(--primary-light));
+}
+
+.session-color-card:hover {
+  background-color: var(--session-bg-hover, var(--primary-light));
+}
+
+.light-purple {
+  --session-accent: #6f42c1;
+  --session-bg: #eadcff;
+  --session-bg-hover: #e1d0ff;
+}
+
+.light-blue {
+  --session-accent: #3f6fd9;
+  --session-bg: #dde8ff;
+  --session-bg-hover: #d2dfff;
+}
+
+.light-green {
+  --session-accent: #2f855a;
+  --session-bg: #ddf4e8;
+  --session-bg-hover: #d1eedf;
+}
+
+.light-yellow {
+  --session-accent: #b7791f;
+  --session-bg: #fff3c4;
+  --session-bg-hover: #ffec9e;
+}
+
+.light-pink {
+  --session-accent: #c0568a;
+  --session-bg: #ffe1ef;
+  --session-bg-hover: #ffd2e8;
+}
+
+.light-mint {
+  --session-accent: #2c7a7b;
+  --session-bg: #d7f7ef;
+  --session-bg-hover: #c6f1e7;
+}
+
+.light-orange {
+  --session-accent: #c05621;
+  --session-bg: #ffe4cf;
+  --session-bg-hover: #ffd6ba;
+}
+
+.light-cyan {
+  --session-accent: #1686a3;
+  --session-bg: #d9f4ff;
+  --session-bg-hover: #c8edfb;
+}
+
+.light-rose {
+  --session-accent: #b8324f;
+  --session-bg: #ffe0e5;
+  --session-bg-hover: #ffd0d8;
+}
+
+.light-teal {
+  --session-accent: #28796b;
+  --session-bg: #dbf3ef;
+  --session-bg-hover: #ccece6;
+}
+
+.light-lavender {
+  --session-accent: #7b5fc9;
+  --session-bg: #e9e4ff;
+  --session-bg-hover: #ded6ff;
+}
+
+.light-sky {
+  --session-accent: #2b6cb0;
+  --session-bg: #dff1ff;
+  --session-bg-hover: #cfe8fb;
+}
+
+.light-lime {
+  --session-accent: #5b8a22;
+  --session-bg: #ecf8d8;
+  --session-bg-hover: #e1f1c5;
+}
+
+.light-peach {
+  --session-accent: #b85c38;
+  --session-bg: #ffe7dc;
+  --session-bg-hover: #ffd8c7;
+}
+
+.light-indigo {
+  --session-accent: #4c51bf;
+  --session-bg: #e2e7ff;
+  --session-bg-hover: #d4dcff;
+}
+
+.light-amber {
+  --session-accent: #b7791f;
+  --session-bg: #ffedcc;
+  --session-bg-hover: #ffe2ad;
+}
+
+.light-coral {
+  --session-accent: #c24a3a;
+  --session-bg: #ffe1dc;
+  --session-bg-hover: #ffd1ca;
+}
+
+.light-aqua {
+  --session-accent: #2186a0;
+  --session-bg: #ddf7f8;
+  --session-bg-hover: #cbf0f2;
+}
+
+.light-violet {
+  --session-accent: #805ad5;
+  --session-bg: #efe4ff;
+  --session-bg-hover: #e5d6ff;
+}
+
+.light-slate {
+  --session-accent: #64748b;
+  --session-bg: #e8edf3;
+  --session-bg-hover: #dde5ee;
+}
+
 .track-prototype-time {
   min-width: 80px;
 }

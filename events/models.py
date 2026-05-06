@@ -8,6 +8,7 @@ from django.utils.text import slugify
 
 TIME_SLOT_START_HOUR = 6
 MIN_SESSION_MINUTES = 60
+SESSION_COLOR_COUNT = 20
 
 
 def build_time_slots():
@@ -159,6 +160,34 @@ class Session(models.Model):
     @property
     def is_full(self):
         return self.remaining_capacity == 0
+
+    @property
+    def color_class(self):
+        if not self.pk:
+            return "light-purple"
+        color_names = [
+            "purple",
+            "blue",
+            "green",
+            "yellow",
+            "pink",
+            "mint",
+            "orange",
+            "cyan",
+            "rose",
+            "teal",
+            "lavender",
+            "sky",
+            "lime",
+            "peach",
+            "indigo",
+            "amber",
+            "coral",
+            "aqua",
+            "violet",
+            "slate",
+        ]
+        return f"light-{color_names[(self.pk - 1) % SESSION_COLOR_COUNT]}"
 
     def clean(self):
         validate_time_slot(self.start_time, "start_time")

@@ -771,6 +771,25 @@ class ModelBusinessRuleTests(TestCase):
         with self.assertRaises(ValidationError):
             outside_event_session.full_clean()
 
+    def test_session_color_class_uses_twenty_light_variants(self):
+        track = Track.objects.create(event=self.event, name="Main", order=1)
+        sessions = [
+            Session.objects.create(
+                track=track,
+                title=f"Session {index}",
+                start_time=None,
+                end_time=None,
+                capacity=10,
+            )
+            for index in range(21)
+        ]
+
+        first_twenty_colors = [session.color_class for session in sessions[:20]]
+
+        self.assertEqual(len(set(first_twenty_colors)), 20)
+        self.assertTrue(all(color.startswith("light-") for color in first_twenty_colors))
+        self.assertEqual(sessions[0].color_class, sessions[20].color_class)
+
     def test_registration_model_requires_attendee_and_unique_event_attendee(self):
         organizer_registration = Registration(
             event=self.event,
