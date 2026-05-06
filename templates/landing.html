@@ -127,68 +127,43 @@
       </div>
 
       <div class="row g-4">
-        <div class="col-md-6 col-lg-4">
-          <article class="card event-card h-100 overflow-hidden">
-            <div class="event-cover position-relative">
-              <span class="position-absolute top-0 end-0 m-3 badge-success-soft">23 spots</span>
-            </div>
-            <div class="card-body p-4">
-              <p class="label-upper mb-2">Oct 24, 2026</p>
-              <h3 class="h5 fw-bold mb-3">Global Tech Summit 2026</h3>
-              <p class="mb-2" style="color: var(--text-muted); font-size: 0.9rem;">
-                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i> San Francisco, CA
+        {% for event in featured_events %}
+          <div class="col-md-6 col-lg-4">
+            <article class="card event-card h-100 overflow-hidden">
+              <div class="event-cover position-relative">
+                <span class="position-absolute top-0 end-0 m-3 badge-success-soft">
+                  {{ event.attendee_count }} attending
+                </span>
+              </div>
+              <div class="card-body p-4">
+                <p class="label-upper mb-2">{{ event.event_date|date:"M j, Y" }}</p>
+                <h3 class="h5 fw-bold mb-3">{{ event.title }}</h3>
+                {% if event.location %}
+                  <p class="mb-2" style="color: var(--text-muted); font-size: 0.9rem;">
+                    <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>
+                    {{ event.location }}
+                  </p>
+                {% endif %}
+                <p class="mb-0" style="color: var(--text-muted); font-size: 0.9rem;">
+                  {{ event.description|default:"Explore sessions, tracks and registrations for this EventNow event."|truncatewords:18 }}
+                </p>
+              </div>
+              <div class="card-footer bg-white border-top p-3">
+                <a href="{% url 'events:public_event' event.slug %}" class="btn btn-outline-primary btn-sm w-100">View event</a>
+              </div>
+            </article>
+          </div>
+        {% empty %}
+          <div class="col-12">
+            <section class="card p-5 text-center">
+              <i class="bi bi-calendar-event text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
+              <h3 class="h4 mb-2">No upcoming events yet</h3>
+              <p class="mb-0" style="color: var(--text-muted);">
+                Published events will appear here once organisers create them.
               </p>
-              <p class="mb-0" style="color: var(--text-muted); font-size: 0.9rem;">
-                Multi-track talks on AI, cloud systems, and sustainable computing.
-              </p>
-            </div>
-            <div class="card-footer bg-white border-top p-3">
-              <a href="/events/global-tech-summit-2026/" class="btn btn-outline-primary btn-sm w-100">View event</a>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-md-6 col-lg-4">
-          <article class="card event-card h-100 overflow-hidden">
-            <div class="event-cover position-relative" style="background: linear-gradient(135deg, #4a3a70, #675687);">
-              <span class="position-absolute top-0 end-0 m-3 badge-danger-soft">Full</span>
-            </div>
-            <div class="card-body p-4">
-              <p class="label-upper mb-2">Nov 12, 2026</p>
-              <h3 class="h5 fw-bold mb-3">Design Systems Workshop</h3>
-              <p class="mb-2" style="color: var(--text-muted); font-size: 0.9rem;">
-                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i> New York City, NY
-              </p>
-              <p class="mb-0" style="color: var(--text-muted); font-size: 0.9rem;">
-                A practical workshop for teams building scalable product interfaces.
-              </p>
-            </div>
-            <div class="card-footer bg-white border-top p-3">
-              <a href="/events/design-systems-workshop/" class="btn btn-outline-primary btn-sm w-100">View event</a>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-md-6 col-lg-4">
-          <article class="card event-card h-100 overflow-hidden">
-            <div class="event-cover position-relative" style="background: linear-gradient(135deg, #3d1a7a, var(--primary));">
-              <span class="position-absolute top-0 end-0 m-3 badge-success-soft">12 spots</span>
-            </div>
-            <div class="card-body p-4">
-              <p class="label-upper mb-2">Nov 15, 2026</p>
-              <h3 class="h5 fw-bold mb-3">Startup Networking Night</h3>
-              <p class="mb-2" style="color: var(--text-muted); font-size: 0.9rem;">
-                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i> Austin, TX
-              </p>
-              <p class="mb-0" style="color: var(--text-muted); font-size: 0.9rem;">
-                Meet founders, investors, and operators across the local tech scene.
-              </p>
-            </div>
-            <div class="card-footer bg-white border-top p-3">
-              <a href="/events/startup-networking-night/" class="btn btn-outline-primary btn-sm w-100">View event</a>
-            </div>
-          </article>
-        </div>
+            </section>
+          </div>
+        {% endfor %}
       </div>
 
       <div class="text-center mt-4">

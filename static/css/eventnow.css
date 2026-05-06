@@ -146,6 +146,122 @@ h4 {
   border-left: 4px solid var(--primary) !important;
 }
 
+.stat-card {
+  min-height: 118px;
+}
+
+.stat-value {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.stat-value-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.track-prototype-card {
+  border-left: 4px solid var(--primary);
+  transition: box-shadow 0.15s;
+}
+
+.track-prototype-card:hover {
+  box-shadow: 0 28px 54px -24px rgba(37, 0, 89, 0.2);
+}
+
+.track-prototype-header {
+  align-items: center;
+  cursor: pointer;
+}
+
+.track-prototype-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background-color: var(--primary-light);
+  color: var(--primary);
+  font-size: 1.35rem;
+}
+
+.track-prototype-title {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.track-prototype-subtitle {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.track-prototype-body {
+  padding-left: calc(1.25rem + 48px + 1rem);
+}
+
+.track-prototype-session {
+  background-color: var(--bg-public);
+  transition: background-color 0.15s;
+}
+
+.track-prototype-session:hover {
+  background-color: var(--primary-light);
+}
+
+.track-prototype-time {
+  min-width: 80px;
+}
+
+.track-prototype-time-start {
+  color: var(--primary);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.track-prototype-time-end,
+.track-prototype-meta {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.track-prototype-action {
+  align-items: center;
+  border-radius: 8px;
+  color: var(--text-muted);
+  display: inline-flex;
+  height: 34px;
+  justify-content: center;
+  text-decoration: none;
+  width: 34px;
+}
+
+.track-prototype-action:hover {
+  background-color: #ffffff;
+  color: var(--primary);
+}
+
+.track-prototype-add {
+  align-items: center;
+  border: 2px dashed var(--border-color);
+  border-radius: 8px;
+  color: var(--text-muted);
+  display: flex;
+  font-weight: 700;
+  justify-content: center;
+  min-height: 54px;
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.track-prototype-add:hover {
+  background-color: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 .event-cover {
   height: 132px;
   background:
@@ -299,5 +415,9 @@ h4 {
 
   .main-content {
     padding: 1rem 1rem 3rem;
+  }
+
+  .track-prototype-body {
+    padding-left: 1.25rem;
   }
 }

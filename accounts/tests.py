@@ -1,6 +1,11 @@
+from datetime import date
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+
+from events.models import Event
+from registrations.models import Registration
 
 
 class LandingNavbarTests(TestCase):
@@ -50,3 +55,67 @@ class LandingNavbarTests(TestCase):
         self.assertContains(response, "Log out")
         self.assertContains(response, "Find Events")
         self.assertNotContains(response, "Log in")
+
+    def test_landing_featured_events_come_from_published_events_by_attendee_count(self):
+        User = get_user_model()
+        organizer = User.objects.create_user(
+            username="featured-organizer@example.com",
+            email="featured-organizer@example.com",
+            password="pass12345",
+            role="organizer",
+        )
+        attendees = [
+            User.objects.create_user(
+                username=f"featured-attendee-{index}@example.com",
+                email=f"featured-attendee-{index}@example.com",
+                password="pass12345",
+                role="attendee",
+            )
+            for index in range(1, 7)
+        ]
+
+        popular_event = Event.objects.create(
+            organizer=organizer,
+            title="Popular Event",
+            event_date=date(2026, 6, 1),
+            is_published=True,
+        )
+        second_event = Event.objects.create(
+            organizer=organizer,
+            title="Second Event",
+            event_date=date(2026, 6, 2),
+            is_published=True,
+        )
+        third_event = Event.objects.create(
+            organizer=organizer,
+            title="Third Event",
+            event_date=date(2026, 6, 3),
+            is_published=True,
+        )
+        quiet_event = Event.objects.create(
+            organizer=organizer,
+            title="Quiet Event",
+            event_date=date(2026, 6, 4),
+            is_published=True,
+        )
+        draft_event = Event.objects.create(
+            organizer=organizer,
+            title="Draft Event",
+            event_date=date(2026, 6, 5),
+            is_published=False,
+        )
+
+        for attendee in attendees[:3]:
+            Registration.objects.create(event=popular_event, attendee=attendee)
+        for attendee in attendees[:2]:
+            Registration.objects.create(event=second_event, attendee=attendee)
+        Registration.objects.create(event=third_event, attendee=attendees[0])
+
+        response = self.client.get(reverse("landing"))
+
+        self.assertContains(response, popular_event.title)
+        self.assertContains(response, second_event.title)
+        self.assertContains(response, third_event.title)
+        self.assertNotContains(response, quiet_event.title)
+        self.assertNotContains(response, draft_event.title)
+        self.assertEqual(len(response.context["featured_events"]), 3)

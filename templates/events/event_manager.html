@@ -7,7 +7,7 @@
 {% block content %}
 <main class="py-4">
   <section class="container pb-3" style="max-width: 1040px;">
-    <header class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-end gap-3">
+    <header>
       <div>
         <a href="{% url 'events:dashboard' %}" class="btn btn-outline-primary btn-sm mb-3">
           <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
@@ -17,7 +17,7 @@
         <h1 class="h2 mb-1">{{ event.title }}</h1>
         <p class="text-muted-custom mb-0">Preview and manage tracks, sessions, publishing and registrations.</p>
       </div>
-      <div class="d-flex flex-wrap gap-2">
+      <div class="d-flex flex-wrap gap-2 mt-3">
         <a href="{% url 'events:event_edit' event.pk %}" class="btn btn-outline-primary">
           <i class="bi bi-pencil me-1" aria-hidden="true"></i>
           Edit Event
@@ -62,7 +62,7 @@
   <section class="container pb-4" style="max-width: 1040px;">
     <div class="row g-3">
       <div class="col-md-6 col-xl-3">
-        <div class="card p-4">
+        <div class="card stat-card h-100 p-4">
           <p class="label-upper mb-2">Status</p>
           {% if event.is_published %}
             <span class="badge-success-soft align-self-start">Published</span>
@@ -72,21 +72,23 @@
         </div>
       </div>
       <div class="col-md-6 col-xl-3">
-        <div class="card p-4">
+        <div class="card stat-card h-100 p-4">
           <p class="label-upper mb-2">Date</p>
-          <p class="fw-bold mb-0">{{ event.event_date }}</p>
+          <p class="stat-value mb-0">{{ event.event_date }}</p>
         </div>
       </div>
       <div class="col-md-6 col-xl-3">
-        <div class="card p-4">
+        <div class="card stat-card h-100 p-4">
           <p class="label-upper mb-2">Time</p>
-          <p class="fw-bold mb-0">{{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}</p>
+          <p class="stat-value mb-0">{{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}</p>
         </div>
       </div>
       <div class="col-md-6 col-xl-3">
-        <div class="card p-4">
+        <div class="card stat-card h-100 p-4">
           <p class="label-upper mb-2">Location</p>
-          <p class="fw-bold mb-0">{{ event.location|default:"TBA" }}</p>
+          <p class="stat-value stat-value-clamp mb-0" title="{{ event.location|default:'TBA' }}">
+            {{ event.location|default:"TBA" }}
+          </p>
         </div>
       </div>
     </div>
@@ -250,6 +252,189 @@
       </div>
     </section>
   {% endif %}
+
+  <section class="container pb-5" style="max-width: 1040px;">
+    <div class="mb-3">
+      <p class="label-upper mb-2">Visual prototype</p>
+      <h2 class="h4 mb-1">Track card layout preview</h2>
+      <p class="text-muted-custom mb-0">Hardcoded preview based on the Stitch design. Not connected to CRUD yet.</p>
+    </div>
+
+    <div class="d-flex flex-column gap-4">
+      <article class="card track-prototype-card overflow-hidden">
+        <div class="track-prototype-header d-flex justify-content-between gap-3 p-4">
+          <div class="d-flex align-items-center gap-3">
+            <div class="track-prototype-icon d-flex align-items-center justify-content-center flex-shrink-0">
+              <i class="bi bi-cloud-fill" aria-hidden="true"></i>
+            </div>
+            <div>
+              <h3 class="track-prototype-title mb-1">Web &amp; Cloud</h3>
+              <p class="track-prototype-subtitle mb-0">3 sessions scheduled &bull; Main Hall A</p>
+            </div>
+          </div>
+          <i class="bi bi-chevron-up text-muted-custom" aria-hidden="true"></i>
+        </div>
+
+        <div class="track-prototype-body px-4 pb-4">
+          <div class="d-flex flex-column gap-3">
+            <div class="track-prototype-session rounded p-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+              <div class="d-flex align-items-center gap-4">
+                <div class="track-prototype-time text-center flex-shrink-0">
+                  <span class="track-prototype-time-start d-block">09:00</span>
+                  <span class="track-prototype-time-end d-block">10:30</span>
+                </div>
+                <div>
+                  <h4 class="h5 mb-1">Scaling FastAPI with Kubernetes</h4>
+                  <p class="track-prototype-meta mb-0">
+                    <i class="bi bi-person-fill me-1" aria-hidden="true"></i>
+                    Elena Rodriguez
+                  </p>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <span class="track-prototype-meta">
+                  <i class="bi bi-people-fill me-1" aria-hidden="true"></i>
+                  23/50
+                </span>
+                <a href="#" class="track-prototype-action" aria-label="Edit session">
+                  <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                </a>
+                <a href="#" class="track-prototype-action" aria-label="Delete session">
+                  <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+
+            <div class="track-prototype-session rounded p-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+              <div class="d-flex align-items-center gap-4">
+                <div class="track-prototype-time text-center flex-shrink-0">
+                  <span class="track-prototype-time-start d-block">11:00</span>
+                  <span class="track-prototype-time-end d-block">12:30</span>
+                </div>
+                <div>
+                  <h4 class="h5 mb-1">Modern Auth with Keycloak</h4>
+                  <p class="track-prototype-meta mb-0">
+                    <i class="bi bi-person-fill me-1" aria-hidden="true"></i>
+                    Marcus Chen
+                  </p>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <span class="track-prototype-meta">
+                  <i class="bi bi-people-fill me-1" aria-hidden="true"></i>
+                  48/50
+                </span>
+                <a href="#" class="track-prototype-action" aria-label="Edit session">
+                  <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                </a>
+                <a href="#" class="track-prototype-action" aria-label="Delete session">
+                  <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+
+            <div class="track-prototype-session rounded p-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+              <div class="d-flex align-items-center gap-4">
+                <div class="track-prototype-time text-center flex-shrink-0">
+                  <span class="track-prototype-time-start d-block">14:00</span>
+                  <span class="track-prototype-time-end d-block">15:30</span>
+                </div>
+                <div>
+                  <h4 class="h5 mb-1">Serverless Python Patterns</h4>
+                  <p class="track-prototype-meta mb-0">
+                    <i class="bi bi-person-fill me-1" aria-hidden="true"></i>
+                    Sarah Jenkins
+                  </p>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <span class="track-prototype-meta">
+                  <i class="bi bi-people-fill me-1" aria-hidden="true"></i>
+                  12/50
+                </span>
+                <a href="#" class="track-prototype-action" aria-label="Edit session">
+                  <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                </a>
+                <a href="#" class="track-prototype-action" aria-label="Delete session">
+                  <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+
+            <a href="#" class="track-prototype-add">
+              <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>
+              Add session
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card track-prototype-card overflow-hidden">
+        <div class="track-prototype-header d-flex justify-content-between gap-3 p-4">
+          <div class="d-flex align-items-center gap-3">
+            <div class="track-prototype-icon d-flex align-items-center justify-content-center flex-shrink-0">
+              <i class="bi bi-cpu-fill" aria-hidden="true"></i>
+            </div>
+            <div>
+              <h3 class="track-prototype-title mb-1">Systems</h3>
+              <p class="track-prototype-subtitle mb-0">2 sessions scheduled &bull; Workshop Hall 2</p>
+            </div>
+          </div>
+          <i class="bi bi-chevron-up text-muted-custom" aria-hidden="true"></i>
+        </div>
+        <div class="track-prototype-body px-4 pb-4">
+          <div class="d-flex flex-column gap-3">
+            <div class="track-prototype-session rounded p-4 d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+              <div class="d-flex align-items-center gap-4">
+                <div class="track-prototype-time text-center flex-shrink-0">
+                  <span class="track-prototype-time-start d-block">10:00</span>
+                  <span class="track-prototype-time-end d-block">11:30</span>
+                </div>
+                <div>
+                  <h4 class="h5 mb-1">Python Internals &amp; C Extensions</h4>
+                  <p class="track-prototype-meta mb-0">
+                    <i class="bi bi-person-fill me-1" aria-hidden="true"></i>
+                    Victor Stinner
+                  </p>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <span class="track-prototype-meta">
+                  <i class="bi bi-people-fill me-1" aria-hidden="true"></i>
+                  15/30
+                </span>
+                <a href="#" class="track-prototype-action" aria-label="Edit session">
+                  <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                </a>
+                <a href="#" class="track-prototype-action" aria-label="Delete session">
+                  <i class="bi bi-trash-fill" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+            <a href="#" class="track-prototype-add">
+              <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>
+              Add session
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card track-prototype-card overflow-hidden">
+        <div class="track-prototype-header d-flex justify-content-between gap-3 p-4">
+          <div class="d-flex align-items-center gap-3">
+            <div class="track-prototype-icon d-flex align-items-center justify-content-center flex-shrink-0">
+              <i class="bi bi-lightning-charge-fill" aria-hidden="true"></i>
+            </div>
+            <div>
+              <h3 class="track-prototype-title mb-1">Lightning</h3>
+              <p class="track-prototype-subtitle mb-0">No sessions scheduled yet</p>
+            </div>
+          </div>
+          <i class="bi bi-chevron-down text-muted-custom" aria-hidden="true"></i>
+        </div>
+      </article>
+    </div>
+  </section>
 </main>
 
 <div class="modal fade" id="addTrackModal" tabindex="-1" aria-labelledby="addTrackModalLabel" aria-hidden="true">

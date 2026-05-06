@@ -1,16 +1,33 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 from django.urls import is_valid_path
+from django.utils import timezone
+
+from events.models import Event
 
 from .forms import LoginForm, SignupForm
 from .models import User
 
 
 def landing_view(request):
-    return render(request, "landing.html")
+    featured_events = (
+        Event.objects.filter(
+            is_published=True,
+            event_date__gte=timezone.localdate(),
+        )
+        .annotate(
+            attendee_count=Count(
+                "registrations",
+                filter=Q(registrations__status="confirmed"),
+            )
+        )
+        .order_by("-attendee_count", "?")[:3]
+    )
+    return render(request, "landing.html", {"featured_events": featured_events})
 
 
 def redirect_after_auth(user):
