@@ -1,0 +1,69 @@
+{% extends "base_public.html" %}
+
+{% block title %}My Schedule - {{ event.title }} - EventNow{% endblock %}
+
+{% block content %}
+<section class="container py-5" style="max-width: 900px;">
+  <div class="mb-4">
+    <a href="{% url 'events:public_event' event.slug %}" class="btn btn-outline-primary btn-sm mb-4">
+      <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+      Back to event
+    </a>
+    <p class="label-upper mb-2">My Schedule</p>
+    <h1 class="h2 mb-1">{{ event.title }}</h1>
+    <p class="text-muted-custom mb-0">
+      {{ event.event_date|date:"M j, Y" }} &bull;
+      {{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}
+    </p>
+  </div>
+
+  <section class="card p-4 p-md-5 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+      <div>
+        <p class="label-upper mb-2">Attendee</p>
+        <h2 class="h5 fw-bold mb-1">{{ user.get_full_name|default:user.email }}</h2>
+        <p class="text-muted-custom mb-0">{{ user.email }}</p>
+      </div>
+      <div class="text-md-end">
+        <p class="label-upper mb-2">Registered</p>
+        <p class="text-muted-custom mb-0">{{ registration.registered_at|date:"M j, Y H:i" }}</p>
+      </div>
+    </div>
+  </section>
+
+  {% if selected_sessions %}
+    <div class="d-flex flex-column gap-3">
+      {% for session in selected_sessions %}
+        <article class="session-color-card {{ session.color_class }} rounded p-4">
+          <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+            <div>
+              <span class="badge-primary-soft d-inline-block mb-3">{{ session.track.name }}</span>
+              <h2 class="h5 fw-bold mb-2">{{ session.display_title }}</h2>
+              <p class="text-muted-custom mb-0">
+                Speaker: {{ session.speaker_name|default:"TBA" }}
+              </p>
+            </div>
+            <div class="text-md-end">
+              <p class="fw-bold mb-1">
+                <i class="bi bi-clock me-1" aria-hidden="true"></i>
+                {{ session.start_time|time:"H:i" }} - {{ session.end_time|time:"H:i" }}
+              </p>
+              <p class="text-muted-custom mb-0">
+                Capacity: {{ session.confirmed_registration_count }}/{{ session.capacity }}
+              </p>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="card p-5 text-center">
+      <i class="bi bi-calendar2-check text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
+      <h2 class="h4 mb-2">No sessions selected</h2>
+      <p class="text-muted-custom mb-0">
+        You are registered for the event, but you did not select individual sessions.
+      </p>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

@@ -236,29 +236,15 @@ def event_registrations_view(request, pk):
     )
     sessions = Session.objects.filter(track__event=event).select_related("track")
 
-    session_summaries = []
+    most_popular = None
     for session in sessions:
         confirmed_count = session.confirmed_registration_count
-        if session.capacity:
-            capacity_percent = min(round((confirmed_count / session.capacity) * 100), 100)
-        else:
-            capacity_percent = 0
 
-        session_summaries.append(
-            {
+        if not most_popular or confirmed_count > most_popular["confirmed_count"]:
+            most_popular = {
                 "session": session,
                 "confirmed_count": confirmed_count,
-                "remaining_capacity": session.remaining_capacity,
-                "capacity_percent": capacity_percent,
             }
-        )
-
-    most_popular = None
-    if session_summaries:
-        most_popular = max(
-            session_summaries,
-            key=lambda summary: summary["confirmed_count"],
-        )
 
     confirmed_registrations = registrations.filter(
         status=Registration.STATUS_CONFIRMED,
@@ -271,7 +257,6 @@ def event_registrations_view(request, pk):
             "event": event,
             "registrations": registrations,
             "confirmed_registrations": confirmed_registrations,
-            "session_summaries": session_summaries,
             "most_popular": most_popular,
         },
     )
@@ -395,11 +380,48 @@ def session_delete_view(request, event_pk, session_pk):
 
 def browse_view(request):
     events = Event.objects.filter(is_published=True)
-    return render(request, "events/browse.html", {"events": events})
+    registered_event_ids = []
+
+    if request.user.is_authenticated and request.user.role == "attendee":
+        registered_event_ids = Registration.objects.filter(
+            attendee=request.user,
+            status=Registration.STATUS_CONFIRMED,
+        ).values_list("event_id", flat=True)
+
+    return render(
+        request,
+        "events/browse.html",
+        {
+            "events": events,
+            "registered_event_ids": registered_event_ids,
+        },
+    )
+
+
+@attendee_required
+def attendee_events_view(request):
+    registrations = (
+        Registration.objects.filter(
+            attendee=request.user,
+            event__is_published=True,
+            status=Registration.STATUS_CONFIRMED,
+        )
+        .select_related("event")
+        .prefetch_related("selected_sessions__session")
+    )
+
+    return render(
+        request,
+        "events/attendee_events.html",
+        {
+            "registrations": registrations,
+        },
+    )
 
 
 def public_event_view(request, slug):
     event = get_object_or_404(Event, slug=slug, is_published=True)
+    attendee_registration = None
     scheduled_session_query = Session.objects.filter(
         start_time__isnull=False,
         end_time__isnull=False,
@@ -407,11 +429,13 @@ def public_event_view(request, slug):
     tracks = event.tracks.prefetch_related(
         Prefetch("sessions", queryset=scheduled_session_query, to_attr="scheduled_sessions")
     )
-    scheduled_sessions = Session.objects.filter(
-        track__event=event,
-        start_time__isnull=False,
-        end_time__isnull=False,
-    ).select_related("track")
+
+    if request.user.is_authenticated and request.user.role == "attendee":
+        attendee_registration = Registration.objects.filter(
+            event=event,
+            attendee=request.user,
+            status=Registration.STATUS_CONFIRMED,
+        ).first()
 
     return render(
         request,
@@ -419,7 +443,40 @@ def public_event_view(request, slug):
         {
             "event": event,
             "tracks": tracks,
-            "scheduled_sessions": scheduled_sessions,
+            "attendee_registration": attendee_registration,
+        },
+    )
+
+
+@attendee_required
+def attendee_schedule_view(request, slug):
+    event = get_object_or_404(Event, slug=slug)
+
+    if not event.is_published:
+        messages.error(request, "This event is no longer available.")
+        return redirect("events:attendee_events")
+
+    registration = Registration.objects.filter(
+        event=event,
+        attendee=request.user,
+        status=Registration.STATUS_CONFIRMED,
+    ).first()
+
+    if not registration:
+        messages.info(request, "Register for the event before viewing your schedule.")
+        return redirect("events:event_register", slug=event.slug)
+
+    selected_sessions = Session.objects.filter(
+        registration_sessions__registration=registration,
+    ).select_related("track")
+
+    return render(
+        request,
+        "events/attendee_schedule.html",
+        {
+            "event": event,
+            "registration": registration,
+            "selected_sessions": selected_sessions,
         },
     )
 
@@ -427,21 +484,33 @@ def public_event_view(request, slug):
 @attendee_required
 def event_register_view(request, slug):
     event = get_object_or_404(Event, slug=slug, is_published=True)
+    tracks = list(event.tracks.prefetch_related("sessions"))
+    schedule_rows = build_schedule_rows(tracks)
     existing_registration = Registration.objects.filter(
         event=event,
         attendee=request.user,
     ).first()
 
-    if existing_registration:
+    if existing_registration and existing_registration.status == Registration.STATUS_CONFIRMED:
         messages.info(request, "You are already registered for this event.")
         return redirect("events:public_event", slug=event.slug)
 
     form = RegistrationForm(request.POST or None, event=event)
     scheduled_sessions = form.fields["sessions"].queryset
+    selected_session_ids = []
+
+    if request.method == "POST":
+        selected_session_ids = request.POST.getlist("sessions")
 
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
-            registration = Registration(event=event, attendee=request.user)
+            if existing_registration:
+                registration = existing_registration
+                registration.status = Registration.STATUS_CONFIRMED
+                registration.selected_sessions.all().delete()
+            else:
+                registration = Registration(event=event, attendee=request.user)
+
             registration.full_clean()
             registration.save()
 
@@ -463,5 +532,30 @@ def event_register_view(request, slug):
             "event": event,
             "form": form,
             "scheduled_sessions": scheduled_sessions,
+            "selected_session_ids": selected_session_ids,
+            "tracks": tracks,
+            "schedule_rows": schedule_rows,
         },
     )
+
+
+@attendee_required
+def cancel_registration_view(request, slug):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    event = get_object_or_404(Event, slug=slug)
+    registration = Registration.objects.filter(
+        event=event,
+        attendee=request.user,
+        status=Registration.STATUS_CONFIRMED,
+    ).first()
+
+    if not registration:
+        messages.info(request, "You do not have an active registration for this event.")
+        return redirect("events:attendee_events")
+
+    registration.status = Registration.STATUS_CANCELLED
+    registration.save()
+    messages.success(request, "Your registration has been cancelled.")
+    return redirect("events:attendee_events")

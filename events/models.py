@@ -162,6 +162,17 @@ class Session(models.Model):
         return self.remaining_capacity == 0
 
     @property
+    def display_title(self):
+        if not self.track_id:
+            return self.title
+
+        track_prefix = f"{self.track.name}: "
+        if self.title.startswith(track_prefix):
+            return self.title[len(track_prefix) :]
+
+        return self.title
+
+    @property
     def color_class(self):
         if not self.pk:
             return "light-purple"

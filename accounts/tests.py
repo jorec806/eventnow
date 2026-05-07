@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from events.models import Event
 from registrations.models import Registration
+from .models import Subscription
 
 
 class LandingNavbarTests(TestCase):
@@ -34,6 +35,8 @@ class LandingNavbarTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Log in")
         self.assertContains(response, f"{reverse('accounts:login')}?next={reverse('events:event_create')}")
+        self.assertContains(response, 'data-bs-toggle="offcanvas"')
+        self.assertContains(response, 'id="landingMobileNav"')
         self.assertNotContains(response, "Browse Events")
 
     def test_organizer_landing_nav_shows_user_dropdown_and_create_event(self):
@@ -44,6 +47,7 @@ class LandingNavbarTests(TestCase):
         self.assertContains(response, "Dana Organizer")
         self.assertContains(response, "Log out")
         self.assertContains(response, reverse("events:event_create"))
+        self.assertContains(response, 'id="landingMobileNav"')
         self.assertNotContains(response, "Log in")
 
     def test_attendee_landing_nav_shows_user_dropdown_and_find_events(self):
@@ -54,6 +58,7 @@ class LandingNavbarTests(TestCase):
         self.assertContains(response, "Ari Attendee")
         self.assertContains(response, "Log out")
         self.assertContains(response, "Find Events")
+        self.assertContains(response, 'id="landingMobileNav"')
         self.assertNotContains(response, "Log in")
 
     def test_landing_featured_events_come_from_published_events_by_attendee_count(self):
@@ -119,3 +124,47 @@ class LandingNavbarTests(TestCase):
         self.assertNotContains(response, quiet_event.title)
         self.assertNotContains(response, draft_event.title)
         self.assertEqual(len(response.context["featured_events"]), 3)
+
+    def test_auth_pages_do_not_render_placeholder_links(self):
+        response = self.client.get(reverse("accounts:login"))
+        self.assertNotContains(response, 'href="#"')
+
+        response = self.client.get(reverse("accounts:signup"))
+        self.assertNotContains(response, 'href="#"')
+
+
+class SignupSubscriptionTests(TestCase):
+    def test_organizer_signup_creates_active_subscription(self):
+        response = self.client.post(
+            reverse("accounts:signup"),
+            {
+                "first_name": "Olivia",
+                "last_name": "Organizer",
+                "email": "olivia.organizer@example.com",
+                "password": "pass12345",
+                "password_confirm": "pass12345",
+                "role": "organizer",
+            },
+        )
+
+        self.assertRedirects(response, reverse("events:dashboard"))
+        subscription = Subscription.objects.get(user__email="olivia.organizer@example.com")
+        self.assertEqual(subscription.status, Subscription.STATUS_ACTIVE)
+
+    def test_attendee_signup_does_not_create_subscription(self):
+        response = self.client.post(
+            reverse("accounts:signup"),
+            {
+                "first_name": "Andy",
+                "last_name": "Attendee",
+                "email": "andy.attendee@example.com",
+                "password": "pass12345",
+                "password_confirm": "pass12345",
+                "role": "attendee",
+            },
+        )
+
+        self.assertRedirects(response, reverse("events:browse"))
+        self.assertFalse(
+            Subscription.objects.filter(user__email="andy.attendee@example.com").exists()
+        )

@@ -59,6 +59,8 @@ class EventCrudTests(TestCase):
 
         response = self.client.get(reverse("events:dashboard"))
         self.assertContains(response, "Created Event")
+        self.assertContains(response, 'id="authMobileNav"')
+        self.assertContains(response, 'data-bs-toggle="offcanvas"')
         self.assertNotContains(response, other_event.title)
 
     def test_attendee_cannot_access_event_create(self):
@@ -309,6 +311,16 @@ class TrackSessionCrudTests(TestCase):
         self.assertContains(response, "overlaps")
         self.assertEqual(track.sessions.count(), 1)
 
+    def test_event_manager_uses_accessible_track_toggle(self):
+        track = Track.objects.create(event=self.event, name="Accessible Track", order=1)
+
+        self.client.login(username="track-owner@example.com", password="pass12345")
+        response = self.client.get(reverse("events:event_manage", args=[self.event.pk]))
+
+        self.assertContains(response, 'class="track-prototype-toggle')
+        self.assertContains(response, f'aria-controls="trackContent{track.pk}"')
+        self.assertContains(response, 'aria-expanded="true"')
+
     def test_session_edit_and_delete_are_owner_only(self):
         track = Track.objects.create(event=self.event, name="Main Track", order=1)
         session = Session.objects.create(
@@ -489,8 +501,16 @@ class PublicRegistrationTests(TestCase):
     def test_browse_and_public_event_show_only_published_events(self):
         response = self.client.get(reverse("events:browse"))
         self.assertContains(response, "Published Conference")
+        self.assertContains(response, "public-page-shell")
+        self.assertContains(response, "public-main")
+        self.assertContains(response, "event-card-grid")
+        self.assertContains(response, "public-events-grid")
+        self.assertContains(response, "public-event-card")
+        self.assertContains(response, 'id="publicMobileNav"')
+        self.assertContains(response, 'data-bs-toggle="offcanvas"')
         self.assertContains(response, reverse("events:public_event", args=[self.event.slug]))
         self.assertNotContains(response, "Draft Conference")
+        self.assertNotContains(response, ">Published<")
 
         response = self.client.get(reverse("events:public_event", args=[self.event.slug]))
         self.assertEqual(response.status_code, 200)
@@ -499,6 +519,23 @@ class PublicRegistrationTests(TestCase):
 
         response = self.client.get(reverse("events:public_event", args=[self.draft_event.slug]))
         self.assertEqual(response.status_code, 404)
+
+    def test_browse_marks_events_registered_by_current_attendee(self):
+        registration = Registration.objects.create(
+            event=self.event,
+            attendee=self.attendee,
+        )
+        RegistrationSession.objects.create(
+            registration=registration,
+            session=self.session,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.get(reverse("events:browse"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Registered")
+        self.assertNotContains(response, ">Published<")
 
     def test_attendee_can_register_with_selected_sessions_once(self):
         self.client.login(username="public-attendee@example.com", password="pass12345")
@@ -522,6 +559,176 @@ class PublicRegistrationTests(TestCase):
         )
         self.assertRedirects(response, reverse("events:public_event", args=[self.event.slug]))
         self.assertEqual(Registration.objects.filter(event=self.event, attendee=self.attendee).count(), 1)
+
+    def test_attendee_can_view_registered_events(self):
+        registration = Registration.objects.create(
+            event=self.event,
+            attendee=self.attendee,
+        )
+        RegistrationSession.objects.create(
+            registration=registration,
+            session=self.session,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.get(reverse("events:attendee_events"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "My Events")
+        self.assertContains(response, "Published Conference")
+        self.assertContains(response, "1 selected session")
+        self.assertContains(response, "event-card-grid")
+        self.assertContains(response, "attendee-events-grid")
+        self.assertContains(response, "attendee-event-card")
+        self.assertContains(response, reverse("events:public_event", args=[self.event.slug]))
+        self.assertContains(response, reverse("events:attendee_schedule", args=[self.event.slug]))
+        self.assertContains(response, "View event")
+        self.assertContains(response, "View my schedule")
+        self.assertContains(response, "Cancel registration")
+        self.assertContains(response, reverse("events:cancel_registration", args=[self.event.slug]))
+        self.assertNotContains(response, "Registered")
+
+    def test_attendee_can_cancel_and_re_register_for_event(self):
+        registration = Registration.objects.create(
+            event=self.event,
+            attendee=self.attendee,
+        )
+        RegistrationSession.objects.create(
+            registration=registration,
+            session=self.session,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.get(reverse("events:cancel_registration", args=[self.event.slug]))
+        self.assertEqual(response.status_code, 405)
+
+        response = self.client.post(reverse("events:cancel_registration", args=[self.event.slug]))
+        self.assertRedirects(response, reverse("events:attendee_events"))
+        registration.refresh_from_db()
+        self.assertEqual(registration.status, Registration.STATUS_CANCELLED)
+        self.assertEqual(self.session.confirmed_registration_count, 0)
+
+        response = self.client.get(reverse("events:attendee_events"))
+        self.assertNotContains(response, "Published Conference")
+
+        response = self.client.get(reverse("events:browse"))
+        self.assertNotContains(response, "Registered")
+
+        response = self.client.post(
+            reverse("events:event_register", args=[self.event.slug]),
+            {"sessions": [self.session.pk]},
+        )
+        self.assertRedirects(response, reverse("events:public_event", args=[self.event.slug]))
+        registration.refresh_from_db()
+        self.assertEqual(registration.status, Registration.STATUS_CONFIRMED)
+        self.assertEqual(Registration.objects.filter(event=self.event, attendee=self.attendee).count(), 1)
+        self.assertTrue(
+            RegistrationSession.objects.filter(
+                registration=registration,
+                session=self.session,
+            ).exists()
+        )
+        self.assertEqual(self.session.confirmed_registration_count, 1)
+
+    def test_unpublished_registered_event_is_hidden_from_attendee_events(self):
+        Registration.objects.create(
+            event=self.draft_event,
+            attendee=self.attendee,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.get(reverse("events:attendee_events"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Draft Conference")
+        self.assertNotContains(
+            response,
+            reverse("events:attendee_schedule", args=[self.draft_event.slug]),
+        )
+
+        response = self.client.get(
+            reverse("events:attendee_schedule", args=[self.draft_event.slug]),
+            follow=True,
+        )
+
+        self.assertRedirects(response, reverse("events:attendee_events"))
+        self.assertContains(response, "This event is no longer available.")
+
+    def test_registered_attendee_can_view_read_only_schedule(self):
+        registration = Registration.objects.create(
+            event=self.event,
+            attendee=self.attendee,
+        )
+        RegistrationSession.objects.create(
+            registration=registration,
+            session=self.session,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.get(reverse("events:public_event", args=[self.event.slug]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "View My Schedule")
+        self.assertNotContains(response, "Register for Sessions")
+
+        response = self.client.get(reverse("events:attendee_schedule", args=[self.event.slug]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "My Schedule")
+        self.assertContains(response, "Opening Session")
+        self.assertContains(response, "Casey Nguyen")
+        self.assertNotContains(response, "Complete Registration")
+
+    def test_unregistered_attendee_cannot_view_personal_schedule(self):
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.get(reverse("events:attendee_schedule", args=[self.event.slug]))
+
+        self.assertRedirects(response, reverse("events:event_register", args=[self.event.slug]))
+
+    def test_register_page_uses_interactive_schedule(self):
+        Track.objects.create(event=self.event, name="Workshop Room", order=2)
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+
+        response = self.client.get(reverse("events:event_register", args=[self.event.slug]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Choose from the event timetable")
+        self.assertContains(response, "data-session-card")
+        self.assertContains(response, "data-session-checkbox")
+        self.assertContains(response, 'aria-pressed="false"')
+        self.assertContains(response, "Select Opening Session from 09:00 to 10:00")
+        self.assertContains(response, "Free time")
+        self.assertNotContains(response, "Your Details")
+
+    def test_attendee_cannot_register_for_clashing_sessions(self):
+        second_track = Track.objects.create(
+            event=self.event,
+            name="Second Stage",
+            order=2,
+        )
+        clashing_session = Session.objects.create(
+            track=second_track,
+            title="Clashing Session",
+            speaker_name="Jordan Lee",
+            start_time=time(9, 30),
+            end_time=time(10, 30),
+            capacity=20,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.post(
+            reverse("events:event_register", args=[self.event.slug]),
+            {"sessions": [self.session.pk, clashing_session.pk]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "clashes with")
+        self.assertFalse(
+            Registration.objects.filter(
+                event=self.event,
+                attendee=self.attendee,
+            ).exists()
+        )
 
     def test_register_requires_attendee_and_blocks_full_sessions(self):
         response = self.client.get(reverse("events:event_register", args=[self.event.slug]))
@@ -611,7 +818,7 @@ class RegistrationManagerTests(TestCase):
         response = self.client.get(reverse("events:event_registrations", args=[self.event.pk]))
         self.assertEqual(response.status_code, 404)
 
-    def test_registration_manager_shows_attendees_sessions_and_capacity(self):
+    def test_registration_manager_shows_attendees_and_selected_sessions(self):
         registration = Registration.objects.create(
             event=self.event,
             attendee=self.attendee,
@@ -641,8 +848,232 @@ class RegistrationManagerTests(TestCase):
         self.assertContains(response, "Capacity Session")
         self.assertContains(response, "Confirmed")
         self.assertContains(response, "Cancelled")
-        self.assertContains(response, "1/3 confirmed")
-        self.assertContains(response, "2 left")
+        self.assertNotContains(response, "Session Capacity")
+        self.assertNotContains(response, "1/3 confirmed")
+
+
+class FullFlowSmokeTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.organizer = User.objects.create_user(
+            username="flow-organizer@example.com",
+            email="flow-organizer@example.com",
+            password="pass12345",
+            role="organizer",
+        )
+        self.other_organizer = User.objects.create_user(
+            username="flow-other@example.com",
+            email="flow-other@example.com",
+            password="pass12345",
+            role="organizer",
+        )
+        self.attendee = User.objects.create_user(
+            username="flow-attendee@example.com",
+            email="flow-attendee@example.com",
+            password="pass12345",
+            role="attendee",
+        )
+        self.second_attendee = User.objects.create_user(
+            username="flow-second-attendee@example.com",
+            email="flow-second-attendee@example.com",
+            password="pass12345",
+            role="attendee",
+        )
+        self.admin = User.objects.create_superuser(
+            username="flow-admin",
+            email="flow-admin@example.com",
+            password="pass12345",
+        )
+
+    def test_organizer_can_complete_event_track_session_publish_flow(self):
+        self.client.login(username="flow-organizer@example.com", password="pass12345")
+
+        response = self.client.get(reverse("events:dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "My Events")
+
+        response = self.client.post(
+            reverse("events:event_create"),
+            {
+                "title": "Full Flow Event",
+                "description": "Full flow test event",
+                "event_date": "2027-05-01",
+                "start_time": "08:00",
+                "end_time": "17:00",
+                "location": "UQ Brisbane",
+            },
+        )
+        self.assertRedirects(response, reverse("events:dashboard"))
+        event = Event.objects.get(title="Full Flow Event")
+
+        response = self.client.get(reverse("events:event_manage", args=[event.pk]))
+        self.assertContains(response, "Add Track")
+        self.assertNotContains(response, ">Order<")
+
+        response = self.client.post(
+            reverse("events:track_create", args=[event.pk]),
+            {"name": "Main Flow Track", "description": "Main test track"},
+        )
+        self.assertRedirects(response, reverse("events:event_manage", args=[event.pk]))
+        track = event.tracks.get(name="Main Flow Track")
+        self.assertEqual(track.order, 1)
+
+        response = self.client.post(
+            reverse("events:session_create", args=[event.pk, track.pk]),
+            {
+                "title": "Flow Session",
+                "description": "A scheduled test session",
+                "speaker_name": "Jordan Flow",
+                "start_time": "09:00",
+                "end_time": "10:00",
+                "capacity": 25,
+            },
+        )
+        self.assertRedirects(response, reverse("events:event_manage", args=[event.pk]))
+        session = track.sessions.get(title="Flow Session")
+
+        response = self.client.post(reverse("events:event_publish", args=[event.pk]))
+        event.refresh_from_db()
+        self.assertRedirects(response, reverse("events:dashboard"))
+        self.assertTrue(event.is_published)
+
+        response = self.client.get(reverse("events:event_schedule", args=[event.pk]))
+        self.assertContains(response, "Flow Session")
+        self.assertContains(response, session.color_class)
+        self.assertNotContains(response, "Unscheduled")
+
+        response = self.client.get(reverse("events:event_registrations", args=[event.pk]))
+        self.assertContains(response, "Registrations")
+
+        response = self.client.get(reverse("events:public_event", args=[event.slug]))
+        self.assertContains(response, "Flow Session")
+
+    def test_attendee_can_browse_register_once_and_capacity_updates(self):
+        event = Event.objects.create(
+            organizer=self.organizer,
+            title="Attendee Flow Event",
+            event_date="2027-06-01",
+            start_time=time(8, 0),
+            end_time=time(17, 0),
+            is_published=True,
+        )
+        track = Track.objects.create(event=event, name="Attendee Track", order=1)
+        session = Session.objects.create(
+            track=track,
+            title="Attendee Flow Session",
+            start_time=time(9, 0),
+            end_time=time(10, 0),
+            capacity=2,
+        )
+
+        response = self.client.get(reverse("events:browse"))
+        self.assertContains(response, "Attendee Flow Event")
+        self.assertContains(response, "event-card")
+
+        response = self.client.get(reverse("events:event_register", args=[event.slug]))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("accounts:login"), response["Location"])
+
+        self.client.login(username="flow-attendee@example.com", password="pass12345")
+        response = self.client.post(
+            reverse("events:event_register", args=[event.slug]),
+            {"sessions": [session.pk]},
+        )
+        self.assertRedirects(response, reverse("events:public_event", args=[event.slug]))
+        self.assertEqual(Registration.objects.filter(event=event, attendee=self.attendee).count(), 1)
+        self.assertEqual(session.confirmed_registration_count, 1)
+
+        response = self.client.post(
+            reverse("events:event_register", args=[event.slug]),
+            {"sessions": [session.pk]},
+        )
+        self.assertRedirects(response, reverse("events:public_event", args=[event.slug]))
+        self.assertEqual(Registration.objects.filter(event=event, attendee=self.attendee).count(), 1)
+
+        self.client.logout()
+        self.client.login(username="flow-organizer@example.com", password="pass12345")
+        response = self.client.get(reverse("events:event_registrations", args=[event.pk]))
+        self.assertContains(response, "flow-attendee@example.com")
+        self.assertContains(response, "Attendee Flow Session")
+        self.assertContains(response, "Confirmed")
+        self.assertNotContains(response, "Session Capacity")
+
+    def test_logout_and_repeated_endpoint_calls_are_safe(self):
+        event = Event.objects.create(
+            organizer=self.organizer,
+            title="Security Flow Event",
+            event_date="2027-07-01",
+            is_published=True,
+        )
+        track = Track.objects.create(event=event, name="Security Track", order=1)
+        session = Session.objects.create(
+            track=track,
+            title="Security Session",
+            start_time=time(9, 0),
+            end_time=time(10, 0),
+            capacity=1,
+        )
+
+        public_urls = [
+            reverse("landing"),
+            reverse("events:browse"),
+            reverse("events:public_event", args=[event.slug]),
+        ]
+        for _ in range(5):
+            for url in public_urls:
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+
+        self.client.login(username="flow-attendee@example.com", password="pass12345")
+        response = self.client.get(reverse("events:dashboard"))
+        self.assertRedirects(response, reverse("events:browse"))
+
+        for _ in range(3):
+            response = self.client.post(reverse("accounts:logout"))
+            self.assertRedirects(response, reverse("landing"))
+
+        response = self.client.get(reverse("accounts:logout"))
+        self.assertEqual(response.status_code, 405)
+
+        response = self.client.get(reverse("events:dashboard"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("accounts:login"), response["Location"])
+
+        self.client.login(username="flow-second-attendee@example.com", password="pass12345")
+        for _ in range(3):
+            response = self.client.post(reverse("events:event_delete", args=[event.pk]))
+            self.assertRedirects(response, reverse("events:browse"))
+            self.assertTrue(Event.objects.filter(pk=event.pk).exists())
+
+        self.client.logout()
+        self.client.login(username="flow-other@example.com", password="pass12345")
+        protected_owner_urls = [
+            reverse("events:event_manage", args=[event.pk]),
+            reverse("events:event_schedule", args=[event.pk]),
+            reverse("events:event_registrations", args=[event.pk]),
+        ]
+        for url in protected_owner_urls:
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 404)
+
+        response = self.client.post(reverse("events:event_publish", args=[event.pk]))
+        event.refresh_from_db()
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(event.is_published)
+        self.assertEqual(session.confirmed_registration_count, 0)
+
+    def test_admin_account_can_reach_admin_and_is_redirected_from_app_login(self):
+        response = self.client.post(
+            reverse("accounts:login"),
+            {
+                "email": "flow-admin@example.com",
+                "password": "pass12345",
+            },
+        )
+        self.assertRedirects(response, "/admin/", fetch_redirect_response=False)
+
+        response = self.client.get("/admin/")
+        self.assertEqual(response.status_code, 200)
 
 
 class ModelBusinessRuleTests(TestCase):
@@ -723,6 +1154,26 @@ class ModelBusinessRuleTests(TestCase):
             overlapping_session.full_clean()
 
         parallel_session.full_clean()
+
+    def test_session_display_title_hides_repeated_track_prefix(self):
+        track = Track.objects.create(event=self.event, name="Debate Strategy", order=1)
+        prefixed_session = Session.objects.create(
+            track=track,
+            title="Debate Strategy: Opening Briefing",
+            start_time=self.make_time(9),
+            end_time=self.make_time(10),
+            capacity=10,
+        )
+        normal_session = Session.objects.create(
+            track=track,
+            title="Panel Discussion",
+            start_time=self.make_time(10),
+            end_time=self.make_time(11),
+            capacity=10,
+        )
+
+        self.assertEqual(prefixed_session.display_title, "Opening Briefing")
+        self.assertEqual(normal_session.display_title, "Panel Discussion")
 
     def test_event_and_session_times_must_use_half_hour_slots(self):
         invalid_event = Event(

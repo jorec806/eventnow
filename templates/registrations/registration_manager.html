@@ -1,32 +1,18 @@
 {% extends "base_auth.html" %}
 
 {% block title %}Registrations {{ event.title }} - EventNow{% endblock %}
-{% block nav_events %}active{% endblock %}
-{% block nav_events_current %}aria-current="page"{% endblock %}
 
 {% block content %}
 <main class="py-4">
   <section class="container pb-3" style="max-width: 1120px;">
-    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-start gap-3">
-      <div>
-        <a href="{% url 'events:dashboard' %}" class="btn btn-outline-primary btn-sm mb-3">
-          <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
-          Back to events
-        </a>
-        <p class="label-upper mb-2">Registration manager</p>
-        <h1 class="h2 mb-1">{{ event.title }}</h1>
-        <p class="text-muted-custom mb-0">Track attendees, selected sessions and session capacity.</p>
-      </div>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'events:event_schedule' event.pk %}" class="btn btn-outline-primary">
-          <i class="bi bi-table me-1" aria-hidden="true"></i>
-          Schedule
-        </a>
-        <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-primary">
-          <i class="bi bi-sliders me-1" aria-hidden="true"></i>
-          Manage Event
-        </a>
-      </div>
+    <div>
+      <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-outline-primary btn-sm mb-3">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+        Back to manager
+      </a>
+      <p class="label-upper mb-2">Registration manager</p>
+      <h1 class="h2 mb-1">{{ event.title }}</h1>
+      <p class="text-muted-custom mb-0">Track attendees, selected sessions and session capacity.</p>
     </div>
   </section>
 
@@ -48,7 +34,7 @@
         <section class="card p-4">
           <p class="label-upper mb-2">Most popular session</p>
           {% if most_popular %}
-            <p class="fw-bold mb-0">{{ most_popular.session.title }}</p>
+            <p class="fw-bold mb-0">{{ most_popular.session.display_title }}</p>
             <p class="text-muted-custom mb-0">{{ most_popular.confirmed_count }} attendees</p>
           {% else %}
             <p class="text-muted-custom mb-0">No sessions yet</p>
@@ -59,106 +45,62 @@
   </section>
 
   <section class="container pb-5" style="max-width: 1120px;">
-    <div class="row g-4 align-items-start">
-      <div class="col-xl-8">
-      <section class="card overflow-hidden">
-        <div class="p-4 border-bottom">
-          <h2 class="h5 mb-1">Attendees</h2>
-          <p class="text-muted-custom mb-0">Each row shows one event registration.</p>
-        </div>
-
-        {% if registrations %}
-          <div class="table-responsive">
-            <table class="table table-hover mb-0" aria-label="Registrations list">
-              <thead>
-                <tr>
-                  <th scope="col">Registrant</th>
-                  <th scope="col">Registered</th>
-                  <th scope="col">Sessions</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for registration in registrations %}
-                  <tr>
-                    <td>
-                      <p class="fw-bold mb-0">{{ registration.attendee.get_full_name|default:registration.attendee.email }}</p>
-                      <p class="text-muted-custom mb-0">{{ registration.attendee.email }}</p>
-                    </td>
-                    <td class="text-muted-custom">
-                      {{ registration.registered_at|date:"M j, Y" }}
-                    </td>
-                    <td>
-                      <div class="d-flex flex-wrap gap-1">
-                        {% for selected_session in registration.selected_sessions.all %}
-                          <span class="badge-primary-soft">{{ selected_session.session.title }}</span>
-                        {% empty %}
-                          <span class="badge-muted-soft">Event only</span>
-                        {% endfor %}
-                      </div>
-                    </td>
-                    <td>
-                      {% if registration.status == "confirmed" %}
-                        <span class="badge-success-soft">Confirmed</span>
-                      {% else %}
-                        <span class="badge-danger-soft">Cancelled</span>
-                      {% endif %}
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        {% else %}
-          <section class="p-5 text-center">
-            <i class="bi bi-people text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
-            <h3 class="h4 mb-2">No registrations yet</h3>
-            <p class="text-muted-custom mb-0">Attendees will appear here after registering for the public event.</p>
-          </section>
-        {% endif %}
-      </section>
+    <section class="card overflow-hidden">
+      <div class="p-4 border-bottom">
+        <h2 class="h5 mb-1">Attendees</h2>
+        <p class="text-muted-custom mb-0">Each row shows one event registration.</p>
       </div>
 
-      <aside class="col-xl-4">
-      <section class="card p-4">
-        <h2 class="h5 mb-3">Session Capacity</h2>
-        {% if session_summaries %}
-          <div class="d-flex flex-column gap-3">
-            {% for summary in session_summaries %}
-              <article class="border rounded p-3">
-                <div class="d-flex justify-content-between gap-3 mb-2">
-                  <div>
-                    <h3 class="h6 mb-1">{{ summary.session.title }}</h3>
-                    <p class="text-muted-custom mb-0">{{ summary.session.track.name }}</p>
-                  </div>
-                  {% if summary.session.is_full %}
-                    <span class="badge-danger-soft align-self-start">Full</span>
-                  {% else %}
-                    <span class="badge-success-soft align-self-start">
-                      {{ summary.remaining_capacity }} left
-                    </span>
-                  {% endif %}
-                </div>
-                <p class="text-muted-custom mb-2">
-                  {{ summary.confirmed_count }}/{{ summary.session.capacity }} confirmed
-                </p>
-                <div class="progress" role="progressbar"
-                     aria-label="Capacity for {{ summary.session.title }}"
-                     aria-valuenow="{{ summary.capacity_percent }}"
-                     aria-valuemin="0"
-                     aria-valuemax="100"
-                     style="height: 8px;">
-                  <div class="progress-bar bg-primary" style="width: {{ summary.capacity_percent }}%;"></div>
-                </div>
-              </article>
-            {% endfor %}
-          </div>
-        {% else %}
-          <p class="text-muted-custom mb-0">Add sessions to track capacity.</p>
-        {% endif %}
-      </section>
-      </aside>
-    </div>
+      {% if registrations %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0" aria-label="Registrations list">
+            <thead>
+              <tr>
+                <th scope="col">Registrant</th>
+                <th scope="col">Registered</th>
+                <th scope="col">Sessions</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for registration in registrations %}
+                <tr>
+                  <td>
+                    <p class="fw-bold mb-0">{{ registration.attendee.get_full_name|default:registration.attendee.email }}</p>
+                    <p class="text-muted-custom mb-0">{{ registration.attendee.email }}</p>
+                  </td>
+                  <td class="text-muted-custom">
+                    {{ registration.registered_at|date:"M j, Y" }}
+                  </td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-1">
+                      {% for selected_session in registration.selected_sessions.all %}
+                        <span class="badge-primary-soft">{{ selected_session.session.display_title }}</span>
+                      {% empty %}
+                        <span class="badge-muted-soft">Event only</span>
+                      {% endfor %}
+                    </div>
+                  </td>
+                  <td>
+                    {% if registration.status == "confirmed" %}
+                      <span class="badge-success-soft">Confirmed</span>
+                    {% else %}
+                      <span class="badge-danger-soft">Cancelled</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <section class="p-5 text-center">
+          <i class="bi bi-people text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
+          <h3 class="h4 mb-2">No registrations yet</h3>
+          <p class="text-muted-custom mb-0">Attendees will appear here after registering for the public event.</p>
+        </section>
+      {% endif %}
+    </section>
   </section>
 </main>
 {% endblock %}

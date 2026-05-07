@@ -1,8 +1,0 @@
-- el navbar esta solapando contenido de la pagina events, no deberia pasar
-- el boton +create event no me gusta su ubicacion, esta nada centrado y nada UI/UX. agregalos a la lista de mejoras.md
-- la navbar al logearse, debe mostrar las opciones pero no como botones, sino como opciones regulares de una navbar. Por ejemplo "My events" se ve bien, pero create events esta como boton, y no se ve bien
-- Estoy intentando crear una session en Create Session, pero nuevamente aparece la fecha de inicio 
-- El boton manage y delete de event manager, el card de los events que tenemos, deben tener el mismo tamano, y un diseno similar no crees? 
-- en event manager, el container principal no esta centrado, esta muy para la derecha y se ve muy feo, eso probablemente tienes que revisar para todos los que tenian la left side bar, despues de remover todo se movio.
-- en events/schedule, para que sirve el box de "unschedule"? porque si no tiene utilidad lo removermos, y si tiene, lo movemos para otro lado, no necesariamente como un box, puede ser o ir arriba del schedule.
-- veo que las opciones de botones en event manager van luego de "Preview and manage tracks, sessions, publishing and registrations.", justamente al costado, pero estos deberian ir de bajo.

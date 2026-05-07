@@ -4,23 +4,94 @@
 
 {% block extra_css %}
 <style>
-  .session-checkbox-card {
-    border: 2px solid var(--border-color);
-    border-radius: 10px;
-    padding: 1.125rem;
-    cursor: pointer;
+  .attendee-register-summary {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: var(--shadow-soft);
   }
 
-  .session-checkbox-card:has(input:checked) {
-    border-color: var(--primary);
-    background-color: #fdfcff;
+  .attendee-schedule-shell {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .attendee-schedule-table {
+    min-width: 860px;
+  }
+
+  .attendee-schedule-table th,
+  .attendee-schedule-table td {
+    border-color: var(--border-color);
+  }
+
+  .attendee-schedule-time {
+    width: 96px;
+    background: #f6f6f6;
+    color: var(--text-muted);
+  }
+
+  .attendee-schedule-cell {
+    min-width: 220px;
+  }
+
+  .attendee-session-button {
+    width: 100%;
+    min-height: 108px;
+    border: 0;
+    text-align: left;
+    color: var(--text-main);
+    transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
+  }
+
+  .attendee-session-button:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .attendee-session-button.is-selected {
+    --session-accent: #ffffff;
+    --session-bg: var(--primary);
+    --session-bg-hover: var(--primary);
+    color: #ffffff;
+  }
+
+  .attendee-session-button.is-selected .text-muted-custom,
+  .attendee-session-button.is-selected .attendee-session-capacity,
+  .attendee-session-button.is-selected i,
+  .attendee-session-button.is-selected span {
+    color: #ffffff !important;
+  }
+
+  .attendee-session-button.is-full {
+    cursor: not-allowed;
+    opacity: 0.58;
+    filter: grayscale(0.25);
+  }
+
+  .attendee-free-time {
+    min-height: 96px;
+    border: 2px dashed var(--border-color);
+    color: var(--text-muted);
+    background: #ffffff;
+  }
+
+  .attendee-hidden-checkboxes {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 </style>
 {% endblock %}
 
 {% block content %}
 <main style="padding-top: 2rem; padding-bottom: 4rem;">
-  <div class="container" style="max-width: 760px;">
+  <section class="container" style="max-width: 1120px;">
     <header class="text-center mb-5">
       <a href="{% url 'events:public_event' event.slug %}" class="btn btn-outline-primary btn-sm mb-4">
         <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
@@ -34,94 +105,337 @@
       </p>
     </header>
 
-    <div class="card overflow-hidden">
-      <form method="post" novalidate>
-        {% csrf_token %}
-
-        <section class="p-4 p-md-5 border-bottom">
-          <h2 class="h5 fw-bold mb-3">Your Details</h2>
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">First Name</label>
-              <input type="text" class="form-control" value="{{ user.first_name }}" readonly />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Last Name</label>
-              <input type="text" class="form-control" value="{{ user.last_name }}" readonly />
-            </div>
-            <div class="col-12">
-              <label class="form-label">Email</label>
-              <input type="email" class="form-control" value="{{ user.email }}" readonly />
-            </div>
-          </div>
-        </section>
-
-        <section class="p-4 p-md-5">
-          <div class="mb-4">
-            <h2 class="h5 fw-bold mb-1">Choose Sessions</h2>
-            <p class="text-muted-custom mb-0">
-              Select the sessions you plan to attend. You can register without selecting sessions.
-            </p>
-          </div>
-
-          {% if form.non_field_errors %}
-            <div class="alert alert-eventnow-error" role="alert">
-              {{ form.non_field_errors.0 }}
-            </div>
-          {% endif %}
-          {% if form.sessions.errors %}
-            <div class="alert alert-eventnow-error" role="alert">
-              {{ form.sessions.errors.0 }}
-            </div>
-          {% endif %}
-
-          {% if scheduled_sessions %}
-            <div class="d-flex flex-column gap-3">
-              {% for session in scheduled_sessions %}
-                <label class="session-checkbox-card d-block" for="session{{ session.pk }}">
-                  <input type="checkbox"
-                         id="session{{ session.pk }}"
-                         name="sessions"
-                         value="{{ session.pk }}"
-                         {% if session in form.sessions.value %}checked{% endif %}
-                         {% if session.is_full %}disabled{% endif %} />
-                  <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mt-2">
-                    <div>
-                      <span class="badge-primary-soft d-inline-block mb-3">{{ session.track.name }}</span>
-                      <h3 class="h6 fw-bold mb-1">{{ session.title }}</h3>
-                      <p class="text-muted-custom mb-2">
-                        {{ session.start_time|time:"H:i" }} - {{ session.end_time|time:"H:i" }}
-                      </p>
-                      <p class="text-muted-custom mb-0">Speaker: {{ session.speaker_name|default:"TBA" }}</p>
-                    </div>
-                    <div class="text-md-end">
-                      {% if session.is_full %}
-                        <span class="badge-danger-soft">Full</span>
-                      {% else %}
-                        <span class="badge-success-soft">
-                          {{ session.remaining_capacity }}/{{ session.capacity }} spots
-                        </span>
-                      {% endif %}
-                    </div>
-                  </div>
-                </label>
-              {% endfor %}
-            </div>
-          {% else %}
-            <section class="border rounded p-4 text-center">
-              <h3 class="h5 mb-2">No sessions available yet</h3>
-              <p class="text-muted-custom mb-0">You can still register for the event.</p>
-            </section>
-          {% endif %}
-        </section>
-
-        <div class="p-4 border-top" style="background: rgba(243,243,243,0.85);">
-          <button type="submit" class="btn btn-primary w-100 py-3 fw-bold">
-            Complete Registration
-          </button>
+    <section class="attendee-register-summary p-4 p-md-5 mb-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between gap-3">
+        <div>
+          <p class="label-upper mb-2">Attendee</p>
+          <h2 class="h5 fw-bold mb-1">
+            {{ user.get_full_name|default:user.email }}
+          </h2>
+          <p class="text-muted-custom mb-0">{{ user.email }}</p>
         </div>
-      </form>
+        <div class="text-md-end">
+          <p class="label-upper mb-2">Instructions</p>
+          <p class="text-muted-custom mb-0">
+            Click the sessions you plan to attend, then complete your registration.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-eventnow-error" role="alert">
+          {{ form.non_field_errors.0 }}
+        </div>
+      {% endif %}
+      {% if form.sessions.errors %}
+        <div class="alert alert-eventnow-error" role="alert">
+          {{ form.sessions.errors.0 }}
+        </div>
+      {% endif %}
+
+      <div class="attendee-hidden-checkboxes" aria-hidden="true">
+        {% for session in scheduled_sessions %}
+          {% with session_id=session.pk|stringformat:"s" %}
+            <input type="checkbox"
+                   id="session{{ session.pk }}"
+                   name="sessions"
+                   value="{{ session.pk }}"
+                   data-session-checkbox
+                   tabindex="-1"
+                   {% if session_id in selected_session_ids %}checked{% endif %}
+                   {% if session.is_full %}disabled{% endif %} />
+          {% endwith %}
+        {% endfor %}
+      </div>
+
+      <div class="mb-4">
+        <p class="label-upper mb-2">Session Selection</p>
+        <h2 class="h3 fw-bold mb-1">Choose from the event timetable</h2>
+        <p class="text-muted-custom mb-0">
+          Selected sessions turn purple. Full sessions cannot be selected.
+        </p>
+      </div>
+
+      {% if tracks and schedule_rows %}
+        <section class="attendee-schedule-shell mb-4">
+          <div class="table-responsive">
+            <table class="table align-middle mb-0 attendee-schedule-table" aria-label="Registration schedule">
+              <thead>
+                <tr>
+                  <th scope="col" class="attendee-schedule-time text-end">Time</th>
+                  {% for track in tracks %}
+                    <th scope="col" class="text-center">
+                      <span class="label-upper d-block text-primary mb-1">Track {{ forloop.counter }}</span>
+                      <span class="fw-bold">{{ track.name }}</span>
+                    </th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in schedule_rows %}
+                  <tr>
+                    <th scope="row" class="attendee-schedule-time text-end">
+                      {{ row.start_time|time:"H:i" }}
+                    </th>
+                    {% for cell in row.cells %}
+                      <td class="attendee-schedule-cell">
+                        {% if cell.session %}
+                          {% with cell_session_id=cell.session.pk|stringformat:"s" %}
+                          <button type="button"
+                                  class="session-color-card attendee-session-button {{ cell.session.color_class }} rounded p-3 h-100 {% if cell.session.is_full %}is-full{% endif %}"
+                                  data-session-card
+                                  data-session-id="{{ cell.session.pk }}"
+                                  data-session-title="{{ cell.session.display_title }}"
+                                  data-start="{{ cell.session.start_time|time:'H:i' }}"
+                                  data-end="{{ cell.session.end_time|time:'H:i' }}"
+                                  aria-pressed="{% if cell_session_id in selected_session_ids %}true{% else %}false{% endif %}"
+                                  aria-label="Select {{ cell.session.display_title }} from {{ cell.session.start_time|time:'H:i' }} to {{ cell.session.end_time|time:'H:i' }}"
+                                  {% if cell.session.is_full %}disabled{% endif %}>
+                            <span class="d-flex justify-content-between gap-2">
+                              <span>
+                                <span class="d-block h6 fw-bold mb-2">{{ cell.session.display_title }}</span>
+                                <span class="d-block text-muted-custom mb-2">
+                                  {{ cell.session.speaker_name|default:"TBA" }}
+                                </span>
+                              </span>
+                              <span class="attendee-session-capacity small fw-bold">
+                                {% if cell.session.is_full %}
+                                  Full
+                                {% else %}
+                                  {{ cell.session.remaining_capacity }}/{{ cell.session.capacity }}
+                                {% endif %}
+                              </span>
+                            </span>
+                            <span class="d-block text-muted-custom">
+                              <i class="bi bi-clock-fill me-1" aria-hidden="true"></i>
+                              {{ cell.session.start_time|time:"H:i" }} - {{ cell.session.end_time|time:"H:i" }}
+                            </span>
+                          </button>
+                          {% endwith %}
+                        {% else %}
+                          <div class="attendee-free-time rounded d-flex align-items-center justify-content-center">
+                            Free time
+                          </div>
+                        {% endif %}
+                      </td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% else %}
+        <section class="card p-5 text-center mb-4">
+          <h3 class="h5 mb-2">No sessions available yet</h3>
+          <p class="text-muted-custom mb-0">You can still register for the event.</p>
+        </section>
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary w-100 py-3 fw-bold">
+        Complete Registration
+      </button>
+    </form>
+  </section>
+
+  <div class="modal fade" id="sessionClashModal" tabindex="-1" aria-labelledby="sessionClashTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="sessionClashTitle">Session clash</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0" id="sessionClashMessage">
+            This session clashes with another selected session. Replace the conflicting selection?
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">No</button>
+          <button type="button" class="btn btn-primary" id="replaceClashingSessionButton">Yes, replace</button>
+        </div>
+      </div>
     </div>
   </div>
 </main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var cards = document.querySelectorAll("[data-session-card]");
+    var checkboxes = document.querySelectorAll("[data-session-checkbox]");
+    var sessionData = {};
+    var pendingSessionId = null;
+    var clashModalElement = document.getElementById("sessionClashModal");
+    var clashMessage = document.getElementById("sessionClashMessage");
+    var replaceButton = document.getElementById("replaceClashingSessionButton");
+    var clashModal = null;
+
+    if (clashModalElement && window.bootstrap) {
+      clashModal = new window.bootstrap.Modal(clashModalElement);
+    }
+
+    function parseTimeToMinutes(value) {
+      var parts = value.split(":");
+      var hour = parseInt(parts[0], 10);
+      var minute = parseInt(parts[1], 10);
+
+      if (hour === 0 && minute === 0) {
+        return 24 * 60;
+      }
+
+      return hour * 60 + minute;
+    }
+
+    function buildSessionData() {
+      var index = 0;
+      while (index < cards.length) {
+        var card = cards[index];
+        var sessionId = card.dataset.sessionId;
+
+        if (!sessionData[sessionId]) {
+          sessionData[sessionId] = {
+            title: card.dataset.sessionTitle,
+            start: parseTimeToMinutes(card.dataset.start),
+            end: parseTimeToMinutes(card.dataset.end)
+          };
+        }
+
+        index += 1;
+      }
+    }
+
+    function getCheckbox(sessionId) {
+      var index = 0;
+      while (index < checkboxes.length) {
+        if (checkboxes[index].value === sessionId) {
+          return checkboxes[index];
+        }
+        index += 1;
+      }
+      return null;
+    }
+
+    function sessionsClash(firstSessionId, secondSessionId) {
+      var firstSession = sessionData[firstSessionId];
+      var secondSession = sessionData[secondSessionId];
+      return firstSession.start < secondSession.end && firstSession.end > secondSession.start;
+    }
+
+    function findFirstConflict(sessionId) {
+      var index = 0;
+      while (index < checkboxes.length) {
+        var checkbox = checkboxes[index];
+        if (checkbox.checked && checkbox.value !== sessionId && sessionsClash(sessionId, checkbox.value)) {
+          return checkbox.value;
+        }
+        index += 1;
+      }
+      return null;
+    }
+
+    function clearConflictingSelections(sessionId) {
+      var index = 0;
+      while (index < checkboxes.length) {
+        var checkbox = checkboxes[index];
+        if (checkbox.checked && checkbox.value !== sessionId && sessionsClash(sessionId, checkbox.value)) {
+          checkbox.checked = false;
+        }
+        index += 1;
+      }
+    }
+
+    function setSelected(sessionId, isSelected) {
+      var checkbox = getCheckbox(sessionId);
+      if (!checkbox || checkbox.disabled) {
+        return;
+      }
+
+      checkbox.checked = isSelected;
+      updateCardStates();
+    }
+
+    function updateCardStates() {
+      var index = 0;
+      while (index < cards.length) {
+        var card = cards[index];
+        var checkbox = getCheckbox(card.dataset.sessionId);
+
+        if (checkbox && checkbox.checked) {
+          card.classList.add("is-selected");
+          card.setAttribute("aria-pressed", "true");
+        } else {
+          card.classList.remove("is-selected");
+          card.setAttribute("aria-pressed", "false");
+        }
+
+        index += 1;
+      }
+    }
+
+    function selectWithConflictCheck(sessionId) {
+      var checkbox = getCheckbox(sessionId);
+      if (!checkbox || checkbox.disabled) {
+        return;
+      }
+
+      if (checkbox.checked) {
+        setSelected(sessionId, false);
+        return;
+      }
+
+      var conflictSessionId = findFirstConflict(sessionId);
+      if (conflictSessionId) {
+        pendingSessionId = sessionId;
+        if (clashMessage) {
+          clashMessage.textContent = sessionData[sessionId].title + " clashes with " + sessionData[conflictSessionId].title + ". Replace the conflicting selection?";
+        }
+        if (clashModal) {
+          clashModal.show();
+        }
+        return;
+      }
+
+      setSelected(sessionId, true);
+    }
+
+    function connectCards() {
+      var index = 0;
+      while (index < cards.length) {
+        cards[index].addEventListener("click", function (event) {
+          selectWithConflictCheck(event.currentTarget.dataset.sessionId);
+        });
+        index += 1;
+      }
+    }
+
+    function connectReplaceButton() {
+      if (!replaceButton) {
+        return;
+      }
+
+      replaceButton.addEventListener("click", function () {
+        if (pendingSessionId) {
+          clearConflictingSelections(pendingSessionId);
+          setSelected(pendingSessionId, true);
+          pendingSessionId = null;
+        }
+
+        if (clashModal) {
+          clashModal.hide();
+        }
+      });
+    }
+
+    buildSessionData();
+    connectCards();
+    connectReplaceButton();
+    updateCardStates();
+  })();
+</script>
 {% endblock %}

@@ -10,22 +10,6 @@
       radial-gradient(circle at top left, rgba(86, 37, 168, 0.12), transparent 34rem),
       linear-gradient(180deg, #ffffff 0%, var(--bg-public) 54%);
   }
-
-  .event-cover {
-    height: 156px;
-    background:
-      linear-gradient(135deg, rgba(86, 37, 168, 0.95), rgba(112, 67, 194, 0.85)),
-      repeating-linear-gradient(45deg, rgba(255,255,255,0.16) 0 1px, transparent 1px 14px);
-  }
-
-  .event-card {
-    transition: transform 0.16s ease, box-shadow 0.16s ease;
-  }
-
-  .event-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 28px 54px -24px rgba(37, 0, 89, 0.24);
-  }
 </style>
 {% endblock %}
 
@@ -34,58 +18,113 @@
   <nav class="navbar navbar-eventnow navbar-expand-lg fixed-top px-4" aria-label="Main navigation">
     <div class="container-fluid" style="max-width: 1180px; margin: 0 auto;">
       <a class="navbar-brand fw-black text-primary fs-5" href="{% url 'landing' %}">EventNow</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav"
-              aria-controls="landingNav" aria-expanded="false" aria-label="Toggle navigation">
+      <button class="navbar-toggler" type="button"
+              data-bs-toggle="offcanvas"
+              data-bs-target="#landingMobileNav"
+              aria-controls="landingMobileNav"
+              aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
-      <div class="collapse navbar-collapse" id="landingNav">
-        <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
-          {% if user.is_authenticated %}
-            <li class="nav-item">
-              {% if user.is_staff %}
-                <a href="/admin/" class="btn btn-primary btn-sm px-4">Admin</a>
-              {% elif user.role == "organizer" %}
-                <a href="{% url 'events:event_create' %}" class="btn btn-primary btn-sm px-4">Create Event</a>
-              {% else %}
-                <a href="/browse/" class="btn btn-primary btn-sm px-4">Find Events</a>
-              {% endif %}
-            </li>
-            <li class="nav-item dropdown">
-              <button class="btn btn-outline-primary btn-sm dropdown-toggle d-flex align-items-center gap-2"
-                      type="button"
-                      data-bs-toggle="dropdown"
-                      aria-expanded="false">
-                <i class="bi bi-person-circle" aria-hidden="true"></i>
-                <span>{{ user.get_full_name|default:user.email }}</span>
-              </button>
-              <ul class="dropdown-menu dropdown-menu-end">
-                <li>
-                  <h2 class="dropdown-header">{{ user.email }}</h2>
-                </li>
-                <li><hr class="dropdown-divider"></li>
-                <li>
-                  <form method="post" action="{% url 'accounts:logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="dropdown-item">
-                      <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
-                      Log out
-                    </button>
-                  </form>
-                </li>
-              </ul>
-            </li>
-          {% else %}
-            <li class="nav-item">
-              <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-sm px-4">Log in</a>
-            </li>
-            <li class="nav-item">
-              <a href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}" class="btn btn-primary btn-sm px-4">Create Event</a>
-            </li>
-          {% endif %}
-        </ul>
+      <div class="d-none d-lg-flex ms-auto">
+        {% if user.is_authenticated %}
+          <div class="dropdown">
+            <button class="btn btn-outline-primary btn-sm dropdown-toggle d-flex align-items-center gap-2"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+              <i class="bi bi-person-circle" aria-hidden="true"></i>
+              <span>{{ user.get_full_name|default:user.email }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <span class="dropdown-header">{{ user.email }}</span>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                {% if user.is_staff %}
+                  <a class="dropdown-item" href="/admin/">
+                    <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+                    Admin
+                  </a>
+                {% elif user.role == "organizer" %}
+                  <a class="dropdown-item" href="{% url 'events:dashboard' %}">
+                    <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
+                    Manage Events
+                  </a>
+                {% else %}
+                  <a class="dropdown-item" href="{% url 'events:attendee_events' %}">
+                    <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>
+                    My Events
+                  </a>
+                {% endif %}
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item">
+                    <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
+                    Log out
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        {% else %}
+          <div class="d-flex align-items-center gap-2">
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-sm px-4">Log in</a>
+            <a href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}" class="btn btn-primary btn-sm px-4">Create Event</a>
+          </div>
+        {% endif %}
       </div>
     </div>
   </nav>
+
+  <div class="offcanvas offcanvas-end eventnow-mobile-menu" tabindex="-1" id="landingMobileNav" aria-labelledby="landingMobileNavLabel">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5 fw-black text-primary" id="landingMobileNavLabel">EventNow</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      {% if user.is_authenticated %}
+        <div class="mb-4">
+          <p class="label-upper mb-2">Signed in as</p>
+          <p class="fw-bold mb-1">{{ user.get_full_name|default:user.email }}</p>
+          <p class="text-muted-custom small mb-0">{{ user.email }}</p>
+        </div>
+        <div class="d-grid gap-2">
+          {% if user.is_staff %}
+            <a class="btn btn-outline-primary text-start" href="/admin/">
+              <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+              Admin
+            </a>
+          {% elif user.role == "organizer" %}
+            <a class="btn btn-outline-primary text-start" href="{% url 'events:dashboard' %}">
+              <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
+              Manage Events
+            </a>
+          {% else %}
+            <a class="btn btn-outline-primary text-start" href="{% url 'events:attendee_events' %}">
+              <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>
+              My Events
+            </a>
+          {% endif %}
+          <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary w-100 text-start">
+              <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>
+              Log out
+            </button>
+          </form>
+        </div>
+      {% else %}
+        <div class="d-grid gap-3">
+          <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary">Log in</a>
+          <a href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}" class="btn btn-primary">Create Event</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
 
   <main style="padding-top: calc(var(--navbar-height) + 3rem);">
     <section class="container pb-3" style="max-width: 1180px;">
@@ -136,15 +175,17 @@
                 </span>
               </div>
               <div class="card-body p-4">
-                <p class="label-upper mb-2">{{ event.event_date|date:"M j, Y" }}</p>
+                <p class="label-upper mb-2">
+                  {{ event.event_date|date:"M j, Y" }} &bull; {{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}
+                </p>
                 <h3 class="h5 fw-bold mb-3">{{ event.title }}</h3>
                 {% if event.location %}
-                  <p class="mb-2" style="color: var(--text-muted); font-size: 0.9rem;">
+                  <p class="event-card-meta mb-2">
                     <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>
                     {{ event.location }}
                   </p>
                 {% endif %}
-                <p class="mb-0" style="color: var(--text-muted); font-size: 0.9rem;">
+                <p class="event-card-meta mb-0">
                   {{ event.description|default:"Explore sessions, tracks and registrations for this EventNow event."|truncatewords:18 }}
                 </p>
               </div>
@@ -177,9 +218,9 @@
   <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-3" style="max-width: 1180px;">
     <p class="fw-bold text-white mb-0">EventNow</p>
     <div class="d-flex flex-wrap gap-4">
-      <a href="#" class="text-decoration-none" style="color: #9ca3af; font-size: 0.8rem;">Privacy Policy</a>
-      <a href="#" class="text-decoration-none" style="color: #9ca3af; font-size: 0.8rem;">Terms of Service</a>
-      <a href="#" class="text-decoration-none" style="color: #9ca3af; font-size: 0.8rem;">Contact</a>
+      <span style="color: #9ca3af; font-size: 0.8rem;">Privacy Policy</span>
+      <span style="color: #9ca3af; font-size: 0.8rem;">Terms of Service</span>
+      <span style="color: #9ca3af; font-size: 0.8rem;">Contact</span>
     </div>
   </div>
 </footer>

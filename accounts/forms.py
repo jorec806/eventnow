@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import User
+from .models import Subscription, User
 
 
 class LoginForm(forms.Form):
@@ -106,7 +106,7 @@ class SignupForm(forms.Form):
         return cleaned_data
 
     def save(self):
-        return User.objects.create_user(
+        user = User.objects.create_user(
             username=self.cleaned_data["email"],
             email=self.cleaned_data["email"],
             password=self.cleaned_data["password"],
@@ -114,3 +114,8 @@ class SignupForm(forms.Form):
             last_name=self.cleaned_data["last_name"],
             role=self.cleaned_data["role"],
         )
+
+        if user.role == "organizer":
+            Subscription.objects.create(user=user)
+
+        return user

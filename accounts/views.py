@@ -108,6 +108,9 @@ def signup_view(request):
 
 
 def logout_view(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
     logout(request)
     messages.success(request, "You have been logged out.")
     return redirect("landing")

@@ -6,17 +6,6 @@
 <section class="d-flex align-items-center justify-content-center text-center py-5"
          style="min-height: 430px; background: linear-gradient(135deg, var(--primary) 0%, #7043c2 55%, #2d006e 100%);">
   <div class="container" style="max-width: 860px;">
-    {% if messages %}
-      <div class="mb-4">
-        {% for message in messages %}
-          <div class="alert alert-eventnow-{{ message.tags }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-          </div>
-        {% endfor %}
-      </div>
-    {% endif %}
-
     <h1 class="text-white fw-extrabold mb-4" style="font-size: clamp(2.5rem, 6vw, 4.5rem);">
       {{ event.title }}
     </h1>
@@ -36,10 +25,17 @@
         </span>
       {% endif %}
     </div>
-    <a href="{% url 'events:event_register' event.slug %}" class="btn btn-light fw-bold btn-lg px-5 py-3"
-       style="color: var(--primary);">
-      Register Now
-    </a>
+    {% if attendee_registration %}
+      <a href="{% url 'events:attendee_schedule' event.slug %}" class="btn btn-light fw-bold btn-lg px-5 py-3"
+         style="color: var(--primary);">
+        View My Schedule
+      </a>
+    {% else %}
+      <a href="{% url 'events:event_register' event.slug %}" class="btn btn-light fw-bold btn-lg px-5 py-3"
+         style="color: var(--primary);">
+        Register Now
+      </a>
+    {% endif %}
   </div>
 </section>
 
@@ -70,17 +66,23 @@
         <h2 id="scheduleHeading" class="fw-bold text-primary mb-2">Event Sessions</h2>
         <p class="text-muted-custom mb-0">Review the published schedule and available capacity.</p>
       </div>
-      <a href="{% url 'events:event_register' event.slug %}" class="btn btn-primary">
-        Register for Sessions
-      </a>
+      {% if attendee_registration %}
+        <a href="{% url 'events:attendee_schedule' event.slug %}" class="btn btn-primary">
+          View My Schedule
+        </a>
+      {% else %}
+        <a href="{% url 'events:event_register' event.slug %}" class="btn btn-primary">
+          Register for Sessions
+        </a>
+      {% endif %}
     </div>
 
     {% if tracks %}
       <div class="row g-4">
         {% for track in tracks %}
           <div class="col-lg-4">
-            <div class="btn btn-primary w-100 text-start px-4 py-3 rounded-3 mb-3"
-                 style="pointer-events: none; font-size: 1rem; font-weight: 700;">
+            <div class="bg-primary text-white w-100 text-start px-4 py-3 rounded-3 mb-3"
+                 style="font-size: 1rem; font-weight: 700;">
               {{ track.name }}
             </div>
             <div class="d-flex flex-column gap-4">
@@ -98,7 +100,7 @@
                       </span>
                     {% endif %}
                   </div>
-                  <h3 class="h5 fw-bold mb-1">{{ session.title }}</h3>
+                  <h3 class="h5 fw-bold mb-1">{{ session.display_title }}</h3>
                   <p class="text-muted-custom mb-0">Speaker: {{ session.speaker_name|default:"TBA" }}</p>
                 </article>
               {% empty %}
@@ -118,14 +120,16 @@
     {% endif %}
   </section>
 
-  <section class="rounded-4 text-center py-5 px-4 mb-4" style="background: var(--input-bg);">
-    <h2 class="fw-black mb-3" style="font-size: clamp(1.75rem, 4vw, 3rem);">Ready to attend?</h2>
-    <p class="text-muted-custom mb-4" style="font-size: 1.0625rem; max-width: 520px; margin: 0 auto 2rem;">
-      Register and choose the sessions you plan to attend.
-    </p>
-    <a href="{% url 'events:event_register' event.slug %}" class="btn btn-primary btn-lg px-5 py-3 fw-black">
-      Register Now
-    </a>
-  </section>
+  {% if not attendee_registration %}
+    <section class="rounded-4 text-center py-5 px-4 mb-4" style="background: var(--input-bg);">
+      <h2 class="fw-black mb-3" style="font-size: clamp(1.75rem, 4vw, 3rem);">Ready to attend?</h2>
+      <p class="text-muted-custom mb-4" style="font-size: 1.0625rem; max-width: 520px; margin: 0 auto 2rem;">
+        Register and choose the sessions you plan to attend.
+      </p>
+      <a href="{% url 'events:event_register' event.slug %}" class="btn btn-primary btn-lg px-5 py-3 fw-black">
+        Register Now
+      </a>
+    </section>
+  {% endif %}
 </main>
 {% endblock %}

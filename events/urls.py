@@ -44,6 +44,17 @@ urlpatterns = [
         name="session_delete",
     ),
     path("browse/", views.browse_view, name="browse"),
+    path("my-events/", views.attendee_events_view, name="attendee_events"),
+    path(
+        "events/<slug:slug>/my-schedule/",
+        views.attendee_schedule_view,
+        name="attendee_schedule",
+    ),
+    path(
+        "events/<slug:slug>/cancel-registration/",
+        views.cancel_registration_view,
+        name="cancel_registration",
+    ),
     path("events/<slug:slug>/register/", views.event_register_view, name="event_register"),
     path("events/<slug:slug>/", views.public_event_view, name="public_event"),
 ]

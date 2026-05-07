@@ -1,8 +1,6 @@
 {% extends "base_auth.html" %}
 
 {% block title %}Schedule {{ event.title }} - EventNow{% endblock %}
-{% block nav_events %}active{% endblock %}
-{% block nav_events_current %}aria-current="page"{% endblock %}
 
 {% block content %}
 <main class="py-4">
@@ -45,18 +43,10 @@
                       <td style="min-width: 220px;">
                         {% if cell.session %}
                           <article class="session-color-card {{ cell.session.color_class }} rounded p-3 h-100">
-                            <div class="d-flex justify-content-between align-items-start gap-2">
-                              <div>
-                                <h2 class="h6 mb-1">{{ cell.session.title }}</h2>
-                                <p class="text-muted-custom mb-2">
-                                  {{ cell.session.start_time|time:"H:i" }} - {{ cell.session.end_time|time:"H:i" }}
-                                </p>
-                              </div>
-                              <a href="{% url 'events:session_edit' event.pk cell.session.pk %}"
-                                 class="btn btn-outline-primary btn-sm">
-                                Edit
-                              </a>
-                            </div>
+                            <h2 class="h6 mb-1">{{ cell.session.display_title }}</h2>
+                            <p class="text-muted-custom mb-2">
+                              {{ cell.session.start_time|time:"H:i" }} - {{ cell.session.end_time|time:"H:i" }}
+                            </p>
                             <p class="text-muted-custom mb-0">
                               Speaker: {{ cell.session.speaker_name|default:"TBA" }}
                               <br />

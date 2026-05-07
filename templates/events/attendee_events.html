@@ -1,0 +1,93 @@
+{% extends "base_public.html" %}
+
+{% block title %}My Events - EventNow{% endblock %}
+
+{% block content %}
+<section class="container py-5" style="max-width: 1180px;">
+  <div class="mb-4">
+    <p class="label-upper mb-2">Attendee dashboard</p>
+    <h1 class="h2 mb-1">My Events</h1>
+    <p class="text-muted-custom mb-0">Review the events and sessions you registered for.</p>
+  </div>
+
+  {% if registrations %}
+    <div class="event-card-grid attendee-events-grid">
+      {% for registration in registrations %}
+        <article class="card event-card attendee-event-card overflow-hidden">
+          <div class="event-cover"></div>
+          <div class="card-body p-4">
+            <p class="label-upper mb-2">
+              {{ registration.event.event_date|date:"M j, Y" }} &bull;
+              {{ registration.event.start_time|time:"H:i" }} - {{ registration.event.end_time|time:"H:i" }}
+            </p>
+            <h2 class="h5 fw-bold mb-3">{{ registration.event.title }}</h2>
+            {% if registration.event.location %}
+              <p class="event-card-meta mb-2">
+                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>
+                {{ registration.event.location }}
+              </p>
+            {% endif %}
+            <p class="event-card-meta mb-0">
+              {{ registration.selected_sessions.count }} selected session{% if registration.selected_sessions.count != 1 %}s{% endif %}
+            </p>
+          </div>
+          <div class="card-footer bg-white border-top p-3">
+            <div class="d-flex flex-column flex-sm-row gap-2">
+              <a href="{% url 'events:public_event' registration.event.slug %}" class="btn btn-outline-primary btn-sm flex-fill">
+                View event
+              </a>
+              <a href="{% url 'events:attendee_schedule' registration.event.slug %}" class="btn btn-primary btn-sm flex-fill">
+                View my schedule
+              </a>
+            </div>
+            <button type="button"
+                    class="btn btn-outline-danger btn-sm w-100 mt-2"
+                    data-bs-toggle="modal"
+                    data-bs-target="#cancelRegistrationModal{{ registration.pk }}">
+              Cancel registration
+            </button>
+          </div>
+        </article>
+
+        <div class="modal fade" id="cancelRegistrationModal{{ registration.pk }}" tabindex="-1"
+             aria-labelledby="cancelRegistrationModalLabel{{ registration.pk }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h2 class="modal-title fs-5" id="cancelRegistrationModalLabel{{ registration.pk }}">
+                  Cancel registration?
+                </h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                You will no longer be registered for <strong>{{ registration.event.title }}</strong>.
+                Your selected sessions will stop counting toward capacity.
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                  Keep registration
+                </button>
+                <form method="post" action="{% url 'events:cancel_registration' registration.event.slug %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger">
+                    Cancel registration
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="card p-5 text-center">
+      <i class="bi bi-calendar-check text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
+      <h2 class="h4 mb-2">No registered events yet</h2>
+      <p class="text-muted-custom mb-4">Browse public events and register for the sessions you want to attend.</p>
+      <a href="{% url 'events:browse' %}" class="btn btn-primary align-self-center">
+        Find Events
+      </a>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}
