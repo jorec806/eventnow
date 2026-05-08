@@ -1,0 +1,116 @@
+<section class="ai-assistant-widget"
+         data-ai-assistant
+         {% if event %}data-event-slug="{{ event.slug }}"{% endif %}
+         aria-label="EventNow AI Assistant">
+  <button type="button"
+          class="ai-assistant-toggle"
+          data-ai-toggle
+          aria-controls="aiAssistantPanel"
+          aria-expanded="false">
+    <i class="bi bi-chat-dots-fill" aria-hidden="true"></i>
+    <span class="visually-hidden">Open EventNow AI Assistant</span>
+  </button>
+
+  <div class="ai-assistant-panel card shadow" id="aiAssistantPanel" data-ai-panel hidden>
+    <div class="card-header bg-primary text-white d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-stars fs-5" aria-hidden="true"></i>
+        <div>
+          <h2 class="h6 fw-black mb-0">EventNow AI Assistant</h2>
+        </div>
+      </div>
+      <button type="button"
+              class="btn btn-sm btn-light"
+              data-ai-close
+              aria-label="Close EventNow AI Assistant">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="card-body ai-assistant-body" id="aiAssistantBody">
+      <div id="aiAssistantMessages" aria-live="polite">
+        {% with chat_history=request.session.ai_chat_history %}
+          {% if chat_history %}
+            {% for chat_message in chat_history %}
+              {% if chat_message.role == "user" %}
+                {% include "events/partials/_ai_chat_message.html" with message=chat_message.message is_user=True %}
+              {% else %}
+                {% include "events/partials/_ai_chat_message.html" with message=chat_message.message is_user=False action_label=chat_message.action_label action_url=chat_message.action_url %}
+              {% endif %}
+            {% endfor %}
+          {% else %}
+            {% include "events/partials/_ai_chat_message.html" with message="Hi, I am your EventNow AI Assistant. I can explain events, recommend sessions from your interests, and guide you to registration or cancellation pages. You always confirm registrations and cancellations yourself." is_user=False %}
+          {% endif %}
+        {% endwith %}
+      </div>
+
+      <div id="aiAssistantSpinner" class="htmx-indicator text-center py-2">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        <span class="text-muted-custom small ms-2">Thinking...</span>
+      </div>
+    </div>
+
+    <div class="px-3 pb-2">
+      <div class="d-flex flex-wrap gap-2" aria-label="Quick assistant actions">
+        <form hx-post="{% url 'events:ai_assistant_message' %}"
+              hx-target="#aiAssistantMessages"
+              hx-swap="beforeend"
+              hx-indicator="#aiAssistantSpinner"
+              hx-on::after-request="this.reset(); document.getElementById('aiAssistantBody').scrollTop = document.getElementById('aiAssistantBody').scrollHeight;">
+          <input type="hidden" name="command" value="capabilities">
+          <input type="hidden" name="message" value="What can you do?">
+          {% if event %}<input type="hidden" name="event_slug" value="{{ event.slug }}">{% endif %}
+          <button type="submit" class="btn btn-outline-primary btn-sm">What can you do?</button>
+        </form>
+
+        <form hx-post="{% url 'events:ai_assistant_message' %}"
+              hx-target="#aiAssistantMessages"
+              hx-swap="beforeend"
+              hx-indicator="#aiAssistantSpinner"
+              hx-on::after-request="this.reset(); document.getElementById('aiAssistantBody').scrollTop = document.getElementById('aiAssistantBody').scrollHeight;">
+          <input type="hidden" name="command" value="recommend">
+          <input type="hidden" name="message" value="Recommend sessions">
+          {% if event %}<input type="hidden" name="event_slug" value="{{ event.slug }}">{% endif %}
+          <button type="submit" class="btn btn-outline-primary btn-sm">Recommend sessions</button>
+        </form>
+
+        <form hx-post="{% url 'events:ai_assistant_message' %}"
+              hx-target="#aiAssistantMessages"
+              hx-swap="beforeend"
+              hx-indicator="#aiAssistantSpinner"
+              hx-on::after-request="this.reset(); document.getElementById('aiAssistantBody').scrollTop = document.getElementById('aiAssistantBody').scrollHeight;">
+          <input type="hidden" name="command" value="register">
+          <input type="hidden" name="message" value="Help me register">
+          {% if event %}<input type="hidden" name="event_slug" value="{{ event.slug }}">{% endif %}
+          <button type="submit" class="btn btn-outline-primary btn-sm">Help me register</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-footer">
+      <form hx-post="{% url 'events:ai_assistant_message' %}"
+            hx-target="#aiAssistantMessages"
+            hx-swap="beforeend"
+            hx-indicator="#aiAssistantSpinner"
+            hx-on::after-request="this.reset(); document.getElementById('aiAssistantBody').scrollTop = document.getElementById('aiAssistantBody').scrollHeight;">
+        {% if event %}<input type="hidden" name="event_slug" value="{{ event.slug }}">{% endif %}
+        <label class="visually-hidden" for="aiAssistantInput">Message</label>
+        <div class="input-group align-items-stretch">
+          <textarea class="form-control"
+                    id="aiAssistantInput"
+                    name="message"
+                    rows="2"
+                    maxlength="240"
+                    autocomplete="off"
+                    required
+                    placeholder="Type your preferences..."
+                    style="resize: none;"></textarea>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-send-fill" aria-hidden="true"></i>
+            Send
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

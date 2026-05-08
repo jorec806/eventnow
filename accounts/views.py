@@ -111,6 +111,7 @@ def logout_view(request):
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
 
+    request.session.pop("ai_chat_history", None)
     logout(request)
     messages.success(request, "You have been logged out.")
     return redirect("landing")

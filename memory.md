@@ -24,12 +24,15 @@ Implemented core stack:
 - Bootstrap 5 and Bootstrap Icons via CDN.
 - Custom user model: `accounts.User` with unique email and role (`organizer` or `attendee`). Admin users are identified with Django `is_staff` / `is_superuser`.
 - Demo accounts are documented in `demo_accounts.md`.
+- Rich demo event data can be generated with `./venv/bin/python -B manage.py seed_demo_events`.
+- Local demo database is cleaned to 7 official users: 1 admin, 1 organizer and 5 attendees.
+- All 34 demo events are owned by `demo.organizer@eventnow.test`.
 
 Validation status:
 
 - `./venv/bin/python -B manage.py check` passes.
 - `./venv/bin/python -B manage.py makemigrations --check --dry-run` has no pending migrations.
-- `./venv/bin/python -B manage.py test` passes with 44 tests.
+- `./venv/bin/python -B manage.py test` passes with 54 tests.
 - `git diff --check` passes.
 - Manual smoke test through flows 1-9 was completed on 2026-05-07. 4.1 and 4.2 are considered complete.
 
@@ -48,7 +51,7 @@ Validation status:
 | 3.3 Registration tracking + capacity | Complete | Organizer registration manager and capacity indicators are implemented. |
 | 4.1 UI responsive/accessibility | Complete | Bootstrap responsive layout, mobile offcanvas nav, accessible labels/modals/messages, keyboard focus styles, accessible track collapse, session selection state, and responsive cards were manually checked. |
 | 4.2 Workflow/navigation/feedback | Complete | Organizer, attendee, public, admin, redirects, messages and role navigation were manually reviewed and covered by tests. |
-| 5.1 GenAI/advanced feature | Pending | Recommended next: AI session recommendation assistant. |
+| 5.1 GenAI/advanced feature | Complete locally | EventNow AI Session Assistant has attendee-only chat UI, Django endpoint, DB-backed guidance and optional OpenAI session recommendations through `OPENAI_API_KEY`. |
 
 ## Implemented Features Against The Spec
 
@@ -178,11 +181,17 @@ Current status:
 
 ### Rubric 5.1 — Advanced Feature
 
-Not implemented yet.
+Implemented locally:
 
-Recommended next feature: AI attendee assistant for session recommendations.
+- EventNow AI Assistant appears for logged-in attendees on landing and public attendee pages.
+- The assistant uses EventNow database context instead of being a generic chatbot.
+- It can summarise registered events, guide registration/cancellation, recommend sessions inside a current event, and recommend published events globally when the attendee is not viewing a specific event.
+- Free-text attendee preferences such as “I want to learn Linux deployment” trigger AI recommendations, not only fixed command buttons.
+- Exact personal data requests such as “show my schedule” are answered from the database, not invented by the model.
+- OpenAI calls are optional and server-side through `.env`. If the key is missing or the API fails, the assistant falls back to deterministic EventNow guidance.
+- Tests mock the LLM path, so local tests do not require network access or a real API key.
 
-The spec says GenAI is worth 15 marks and warns that a basic chatbot only gets about 7.5. So the AI feature should do something specific to EventNow, not just generic chat.
+The spec says GenAI is worth 15 marks and warns that a basic chatbot only gets about 7.5. This implementation is more defendable because it is domain-specific and uses EventNow data.
 
 ## Important Design Decisions
 
@@ -190,7 +199,7 @@ The spec says GenAI is worth 15 marks and warns that a basic chatbot only gets a
 - Sessions store only `start_time` and `end_time`, not dates.
 - Time dropdowns use 30-minute slots from `06:00` to `00:00`.
 - `Session.display_title` hides repeated prefixes like `Track: Session` in presentation only; database values are not changed.
-- Attendee cannot edit/cancel registration because the spec does not require a mini CRUD for attendee registrations. They can view their registered events and selected schedule read-only.
+- Attendees can cancel their own confirmed event registration from `My Events` using a POST-only confirmation modal. They can view their selected schedule read-only.
 - Registration duplicate prevention is intentional: one confirmed registration per attendee/event.
 - Use `full_clean()`/forms for business validation. Direct `.save()` does not automatically run model `clean()`.
 - Organizer signups create active SaaS subscriptions automatically. Existing organizers are aligned by migration.
@@ -206,6 +215,7 @@ The spec says GenAI is worth 15 marks and warns that a basic chatbot only gets a
 - `events/views.py` — organizer, public, attendee flows.
 - `events/urls.py` — all app routes.
 - `events/tests.py` — main test suite.
+- `events/management/commands/seed_demo_events.py` — reproducible rich DEMO event data for AI/manual testing.
 - `registrations/models.py` — Registration and RegistrationSession.
 - `registrations/forms.py` — RegistrationForm with capacity/clash validation.
 - `templates/` — real templates only. `mockups/` was removed.
@@ -233,23 +243,48 @@ Run project checks:
 git diff --check
 ```
 
+Regenerate rich DEMO event data:
+
+```bash
+./venv/bin/python -B manage.py seed_demo_events
+```
+
 ## Remaining Roadmap, Ordered By Difficulty
 
 ### 1. AI Integration / Advanced Feature — medium/hard
 
-This is the next implementation task.
+This is implemented locally.
 
 Recommended concept: EventNow AI Session Assistant.
 
-Best simple implementation:
+Phase 1 completed:
 
-- Attendee enters preferences on a public event or registration page, e.g. “I like Django, cloud, beginner-friendly talks”.
-- Server-side Django view sends event sessions + preferences to LLM.
-- LLM returns ranked session recommendations with short reasons.
-- UI displays recommendations and guides attendee to select/register for those sessions.
-- Do not make the AI directly book sessions unless it remains easy to validate and explain.
-- Keep API key server-side, probably from environment variable.
-- Follow Applied Class 7 pattern: server-side request, prompt, response rendered into page/partial.
+- Added a floating attendee-only assistant button on public attendee pages.
+- Added a Messenger-style chatbox UI with deterministic preview responses.
+- No LLM calls yet. This is intentionally only the UI shell so the next phase can connect HTMX/server logic cleanly.
+- Current tests confirm the widget is hidden for anonymous users and organizers, and visible for logged-in attendees.
+
+Phase 2 completed:
+
+- Added a Django POST endpoint for attendee assistant messages.
+- The chatbox now sends messages to the server with HTMX `hx-post`, Django CSRF protection and partial template responses, following Applied Class 7.
+- The server replies with real EventNow data: registered events, published event sessions, registration guidance and cancellation guidance.
+- The assistant still does not perform destructive CRUD directly. It guides the attendee and links to normal Django pages/forms where the user confirms actions.
+- Temporary chat history is stored in `request.session["ai_chat_history"]`, following the Applied Class 7 server-side session pattern. It survives page navigation and is cleared on logout.
+- Tests confirm the endpoint is attendee-only, POST-only and uses real event/session/registration data.
+- The assistant appears on the landing page for logged-in attendees, not for anonymous users, organizers or admins.
+
+Phase 3 completed:
+
+- Added `events/ai.py` to isolate OpenAI API logic from regular Django views.
+- Attendee preferences plus event/session context are sent server-side to OpenAI when `OPENAI_API_KEY` is set.
+- Default model is `gpt-5.4-mini`, overrideable with `OPENAI_MODEL` in `.env`.
+- API key is loaded from `.env` with `python-dotenv`, following Applied Class 7, and `.env` is not committed.
+- If the API key is missing or the call fails, the assistant falls back to local deterministic EventNow guidance.
+- Tests mock the LLM call so automated tests never require a real API key.
+- When the attendee asks for recommendations outside a specific event, the assistant searches published EventNow events and recommends up to 3 matching events. Draft/unpublished events are excluded.
+- Global event recommendations exclude events the attendee is already registered for, so the assistant suggests new options instead of repeating current registrations.
+- Free-text preference messages now trigger recommendations, which makes the assistant feel less button-driven while still keeping Django in control of the data.
 
 Why this is better than a basic chatbot:
 
@@ -258,16 +293,21 @@ Why this is better than a basic chatbot:
 - It supports attendee decision-making.
 - It is explainable in code review.
 
-Tests to add:
+Tests added:
 
-- AI page/view requires attendee or public access depending design.
-- Prompt builder includes only event/session data needed.
-- If API fails, page shows fallback message.
-- If no sessions exist, assistant gives a clean empty state.
+- Widget visibility is attendee-only.
+- AI endpoint is attendee-only and POST-only.
+- Endpoint uses real event/session/registration data.
+- Landing AI widget visibility is attendee-only.
+- Published-event recommendation works without a current event.
+- AI event recommendations do not include events where the attendee already has a confirmed registration.
+- Free-text preferences trigger the AI recommendation path.
+- My schedule responses are built from the database.
+- LLM path is mocked in tests, so tests do not require network access or an API key.
 
 ### 2. README Final — medium
 
-Create only after AI is done.
+Draft README exists and includes the local GenAI declaration. Finalize after deployment.
 
 Must include:
 

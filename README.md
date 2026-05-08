@@ -22,10 +22,10 @@ Implemented:
 - Registration tracking and session capacity.
 - Django Admin for users, events, registrations and SaaS subscriptions.
 - Responsive Bootstrap UI with mobile offcanvas navigation.
+- GenAI attendee assistant for event/session guidance and recommendations.
 
 Pending:
 
-- GenAI advanced feature.
 - Final deployment to UQCloud.
 - Final feature declaration form.
 
@@ -34,6 +34,24 @@ Pending:
 ```bash
 ./venv/bin/python -B manage.py runserver
 ```
+
+Optional AI assistant setup:
+
+Create a `.env` file in the same folder as `manage.py`:
+
+```env
+OPENAI_API_KEY=your-new-api-key
+OPENAI_MODEL=gpt-5.4-mini
+```
+
+Then run:
+
+```bash
+./venv/bin/python -B manage.py runserver
+```
+
+If `OPENAI_API_KEY` is not set, EventNow still works and the assistant falls
+back to local EventNow data.
 
 Open:
 
@@ -81,16 +99,22 @@ Current GenAI use:
 - AI tools were used as a development assistant for planning, code review,
   debugging, UI analysis and explanation of Django concepts.
 
-Planned GenAI feature:
+Implemented GenAI feature:
 
 - EventNow AI Session Assistant.
-- The assistant will help attendees understand an event and receive session
-  recommendations based on their preferences.
-- The LLM API key will be kept server-side and must not be committed.
-- The feature will follow the course Applied Class 7 pattern: Django view,
-  HTMX request, server-side LLM call and partial template response.
-
-This section must be updated after the AI feature is implemented.
+- The assistant is shown only to logged-in attendees.
+- The chatbox sends messages to a Django view using HTMX `hx-post`, CSRF
+  protection and Django partial templates, following the Applied Class 7
+  pattern.
+- The backend uses EventNow database context such as event details, tracks,
+  sessions, speakers, times and remaining capacity.
+- When attendees ask for recommendations on an event page, the backend can call
+  the OpenAI API using the server-side `OPENAI_API_KEY` value loaded from `.env`.
+- If the API key is missing or the API call fails, the assistant falls back to
+  local deterministic guidance so the app remains usable.
+- The assistant does not directly register or cancel attendance. It recommends
+  sessions and links attendees back to normal EventNow forms where the user
+  confirms any action.
 
 ## Notes For Marking
 

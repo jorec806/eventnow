@@ -1,4 +1,5 @@
 from datetime import time
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -536,6 +537,268 @@ class PublicRegistrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Registered")
         self.assertNotContains(response, ">Published<")
+
+    def test_ai_assistant_widget_is_attendee_only(self):
+        response = self.client.get(reverse("events:browse"))
+        self.assertNotContains(response, 'data-ai-assistant')
+        self.assertNotContains(response, 'js/ai_assistant.js')
+        response = self.client.get(reverse("landing"))
+        self.assertNotContains(response, 'data-ai-assistant')
+        self.assertNotContains(response, 'js/ai_assistant.js')
+
+        self.client.login(username="public-owner@example.com", password="pass12345")
+        response = self.client.get(reverse("events:browse"))
+        self.assertNotContains(response, 'data-ai-assistant')
+        self.assertNotContains(response, 'js/ai_assistant.js')
+        response = self.client.get(reverse("landing"))
+        self.assertNotContains(response, 'data-ai-assistant')
+        self.assertNotContains(response, 'js/ai_assistant.js')
+
+        self.client.logout()
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.get(reverse("events:browse"))
+        self.assertContains(response, 'data-ai-assistant')
+        self.assertContains(response, "EventNow AI Assistant")
+        self.assertContains(response, "Recommend sessions")
+        self.assertContains(response, 'hx-post="' + reverse("events:ai_assistant_message") + '"')
+        self.assertContains(response, 'hx-target="#aiAssistantMessages"')
+        self.assertContains(response, 'hx-swap="beforeend"')
+        self.assertContains(response, 'js/ai_assistant.js')
+
+        response = self.client.get(reverse("landing"))
+        self.assertContains(response, 'data-ai-assistant')
+        self.assertContains(response, "EventNow AI Assistant")
+        self.assertContains(response, 'js/ai_assistant.js')
+
+    def test_ai_assistant_endpoint_requires_attendee_and_post(self):
+        url = reverse("events:ai_assistant_message")
+
+        response = self.client.post(url, {"message": "help"})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response["Location"])
+
+        self.client.login(username="public-owner@example.com", password="pass12345")
+        response = self.client.post(url, {"message": "help"})
+        self.assertRedirects(response, reverse("events:dashboard"))
+
+        self.client.logout()
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 405)
+
+    def test_ai_assistant_endpoint_uses_eventnow_data(self):
+        registration = Registration.objects.create(
+            event=self.event,
+            attendee=self.attendee,
+        )
+        RegistrationSession.objects.create(
+            registration=registration,
+            session=self.session,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        with patch("events.views.get_ai_session_recommendation", return_value=None):
+            response = self.client.post(
+                reverse("events:ai_assistant_message"),
+                {
+                    "command": "recommend",
+                    "message": "Recommend sessions",
+                    "event_slug": self.event.slug,
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Recommend sessions")
+        self.assertContains(response, "Published Conference")
+        self.assertContains(response, "Opening Session")
+        self.assertContains(response, "Casey Nguyen")
+        self.assertContains(response, f"/events/{self.event.slug}/register/")
+
+        response = self.client.post(
+            reverse("events:ai_assistant_message"),
+            {"command": "cancel", "message": "Help me cancel"},
+        )
+
+        self.assertContains(response, "Help me cancel")
+        self.assertContains(response, "Published Conference")
+        self.assertContains(response, "/my-events/")
+        registration.refresh_from_db()
+        self.assertEqual(registration.status, Registration.STATUS_CONFIRMED)
+
+    def test_ai_assistant_endpoint_can_use_llm_recommendation(self):
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+
+        with patch(
+            "events.views.get_ai_session_recommendation",
+            return_value=(
+                "I recommend Opening Session because it matches your Django interest. "
+                "Confirm your selections in the registration form."
+            ),
+        ) as mocked_recommendation:
+            response = self.client.post(
+                reverse("events:ai_assistant_message"),
+                {
+                    "command": "recommend",
+                    "message": "I like Django beginner talks",
+                    "event_slug": self.event.slug,
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "I recommend Opening Session")
+        self.assertContains(response, f"/events/{self.event.slug}/register/")
+        self.assertTrue(mocked_recommendation.called)
+
+    def test_ai_assistant_can_recommend_published_events_without_current_event(self):
+        Event.objects.create(
+            organizer=self.organizer,
+            title="Robotics Expo",
+            description="Robotics, autonomous systems and engineering demos.",
+            event_date="2026-11-08",
+            location="UQ Robotics Lab",
+            is_published=True,
+        )
+        Event.objects.create(
+            organizer=self.organizer,
+            title="Hidden Robotics Draft",
+            description="This draft should not be recommended.",
+            event_date="2026-11-09",
+            location="UQ",
+            is_published=False,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        with patch("events.views.get_ai_event_recommendation", return_value=None):
+            response = self.client.post(
+                reverse("events:ai_assistant_message"),
+                {
+                    "command": "recommend",
+                    "message": "I like robotics and engineering",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "I like robotics and engineering")
+        self.assertContains(response, "Robotics Expo")
+        self.assertNotContains(response, "Hidden Robotics Draft")
+        self.assertContains(response, "/browse/")
+
+    def test_ai_assistant_does_not_recommend_already_registered_events(self):
+        Registration.objects.create(
+            event=self.event,
+            attendee=self.attendee,
+        )
+        Event.objects.create(
+            organizer=self.organizer,
+            title="Robotics Expo",
+            description="Robotics and engineering demos.",
+            event_date="2026-11-08",
+            location="UQ Robotics Lab",
+            is_published=True,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        with patch("events.views.get_ai_event_recommendation", return_value=None):
+            response = self.client.post(
+                reverse("events:ai_assistant_message"),
+                {
+                    "command": "recommend",
+                    "message": "Recommend Published Conference",
+                },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Published Conference on")
+        self.assertContains(response, "Robotics Expo")
+
+    def test_ai_assistant_can_use_llm_for_published_event_recommendations(self):
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+
+        with patch(
+            "events.views.get_ai_event_recommendation",
+            return_value="I recommend Published Conference because it matches your interests.",
+        ) as mocked_recommendation:
+            response = self.client.post(
+                reverse("events:ai_assistant_message"),
+                {
+                    "command": "recommend",
+                    "message": "What events should I attend?",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "I recommend Published Conference")
+        self.assertContains(response, "/browse/")
+        self.assertTrue(mocked_recommendation.called)
+
+    def test_ai_assistant_treats_free_text_preferences_as_recommendations(self):
+        Event.objects.create(
+            organizer=self.organizer,
+            title="Linux Practice Day",
+            description="Linux servers, command line and deployment practice.",
+            event_date="2026-11-10",
+            location="UQ ITEE",
+            is_published=True,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        with patch(
+            "events.views.get_ai_event_recommendation",
+            return_value="Linux Practice Day is a strong fit because you want Linux skills.",
+        ) as mocked_recommendation:
+            response = self.client.post(
+                reverse("events:ai_assistant_message"),
+                {"message": "I want to learn Linux deployment"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Linux Practice Day is a strong fit")
+        self.assertTrue(mocked_recommendation.called)
+
+    def test_ai_assistant_can_show_registered_schedule_from_database(self):
+        registration = Registration.objects.create(
+            event=self.event,
+            attendee=self.attendee,
+        )
+        RegistrationSession.objects.create(
+            registration=registration,
+            session=self.session,
+        )
+
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.post(
+            reverse("events:ai_assistant_message"),
+            {"message": "Show my schedule"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Here is your current EventNow schedule")
+        self.assertContains(response, "Published Conference")
+        self.assertContains(response, "Opening Session")
+        self.assertContains(response, "09:00-10:00")
+        self.assertContains(response, "/my-events/")
+
+    def test_ai_assistant_keeps_temporary_session_history(self):
+        self.client.login(username="public-attendee@example.com", password="pass12345")
+        response = self.client.post(
+            reverse("events:ai_assistant_message"),
+            {"command": "capabilities", "message": "What can you do?"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        session = self.client.session
+        self.assertIn("ai_chat_history", session)
+        self.assertEqual(session["ai_chat_history"][0]["role"], "user")
+        self.assertEqual(session["ai_chat_history"][1]["role"], "assistant")
+
+        response = self.client.get(reverse("events:browse"))
+        self.assertContains(response, "What can you do?")
+        self.assertContains(response, "I can use your current EventNow data")
+
+        response = self.client.post(reverse("accounts:logout"))
+        self.assertRedirects(response, reverse("landing"))
+        session = self.client.session
+        self.assertNotIn("ai_chat_history", session)
 
     def test_attendee_can_register_with_selected_sessions_once(self):
         self.client.login(username="public-attendee@example.com", password="pass12345")

@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Count, Max, Prefetch
+from django.db.models import Count, Max, Prefetch, Q
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -9,8 +9,16 @@ from accounts.decorators import attendee_required, organizer_required
 from registrations.forms import RegistrationForm
 from registrations.models import Registration, RegistrationSession
 
+from .ai import get_ai_event_recommendation, get_ai_session_recommendation
 from .forms import EventForm, SessionForm, TrackForm
 from .models import Event, Session, Track, minutes_to_time, time_to_minutes
+
+AI_CHAT_HISTORY_SESSION_KEY = "ai_chat_history"
+AI_CHAT_WELCOME_MESSAGE = (
+    "Hi, I am your EventNow AI Assistant. I can explain events, recommend sessions "
+    "from your interests, and guide you to registration or cancellation pages. "
+    "You always confirm registrations and cancellations yourself."
+)
 
 
 def get_event_publish_blockers(event):
@@ -415,6 +423,460 @@ def attendee_events_view(request):
         "events/attendee_events.html",
         {
             "registrations": registrations,
+        },
+    )
+
+
+def get_assistant_event(event_slug):
+    if not event_slug:
+        return None
+
+    return Event.objects.filter(slug=event_slug, is_published=True).first()
+
+
+def get_assistant_registered_events(user):
+    return (
+        Registration.objects.filter(
+            attendee=user,
+            event__is_published=True,
+            status=Registration.STATUS_CONFIRMED,
+        )
+        .select_related("event")
+        .annotate(selected_session_count=Count("selected_sessions"))
+        .order_by("event__event_date", "event__start_time")
+    )
+
+
+def get_assistant_registered_event_ids(user):
+    if not user or not user.is_authenticated:
+        return []
+
+    return Registration.objects.filter(
+        attendee=user,
+        event__is_published=True,
+        status=Registration.STATUS_CONFIRMED,
+    ).values_list("event_id", flat=True)
+
+
+def get_assistant_event_sessions(event):
+    return Session.objects.filter(
+        track__event=event,
+        start_time__isnull=False,
+        end_time__isnull=False,
+    ).select_related("track")[:5]
+
+
+def get_assistant_search_tokens(message):
+    stop_words = [
+        "about",
+        "event",
+        "events",
+        "help",
+        "interested",
+        "like",
+        "please",
+        "recommend",
+        "session",
+        "sessions",
+        "show",
+        "the",
+        "want",
+        "with",
+    ]
+    tokens = []
+
+    for raw_word in message.lower().replace(",", " ").replace(".", " ").split():
+        word = raw_word.strip()
+        if len(word) < 3:
+            continue
+        if word in stop_words:
+            continue
+        if word not in tokens:
+            tokens.append(word)
+
+    return tokens
+
+
+def get_assistant_published_event_candidates(message, user=None):
+    tokens = get_assistant_search_tokens(message)
+    events = Event.objects.filter(is_published=True)
+    registered_event_ids = get_assistant_registered_event_ids(user)
+
+    if registered_event_ids:
+        events = events.exclude(pk__in=registered_event_ids)
+
+    if tokens:
+        query = Q()
+        for token in tokens:
+            query = query | Q(title__icontains=token)
+            query = query | Q(description__icontains=token)
+            query = query | Q(location__icontains=token)
+            query = query | Q(tracks__name__icontains=token)
+            query = query | Q(tracks__description__icontains=token)
+            query = query | Q(tracks__sessions__title__icontains=token)
+            query = query | Q(tracks__sessions__description__icontains=token)
+            query = query | Q(tracks__sessions__speaker_name__icontains=token)
+
+        events = events.filter(query)
+
+    if not events.exists() and message.strip():
+        events = Event.objects.filter(is_published=True)
+        if registered_event_ids:
+            events = events.exclude(pk__in=registered_event_ids)
+
+        events = events.filter(
+            Q(title__icontains=message)
+            | Q(description__icontains=message)
+            | Q(location__icontains=message)
+            | Q(tracks__name__icontains=message)
+            | Q(tracks__description__icontains=message)
+            | Q(tracks__sessions__title__icontains=message)
+            | Q(tracks__sessions__description__icontains=message)
+            | Q(tracks__sessions__speaker_name__icontains=message)
+        )
+
+    if not events.exists():
+        events = Event.objects.filter(is_published=True)
+        if registered_event_ids:
+            events = events.exclude(pk__in=registered_event_ids)
+
+    session_query = Session.objects.filter(
+        start_time__isnull=False,
+        end_time__isnull=False,
+    )
+    track_query = Track.objects.prefetch_related(
+        Prefetch("sessions", queryset=session_query, to_attr="prefetched_sessions")
+    )
+
+    return list(
+        events.distinct()
+        .prefetch_related(Prefetch("tracks", queryset=track_query, to_attr="prefetched_tracks"))
+        .order_by("event_date", "start_time")[:6]
+    )
+
+
+def build_assistant_attendee_context(user):
+    registrations = get_assistant_registered_events(user)[:5]
+    if not registrations:
+        return "The attendee has no active published event registrations."
+
+    lines = [
+        "The attendee is already registered for these events. "
+        "Do not recommend these events again:"
+    ]
+    for registration in registrations:
+        event = registration.event
+        lines.append(
+            f"- {event.title} on {event.event_date:%b %d, %Y} "
+            f"with {registration.selected_session_count} selected sessions."
+        )
+
+    return "\n".join(lines)
+
+
+def is_assistant_recommendation_request(text):
+    recommendation_words = [
+        "advanced",
+        "beginner",
+        "best",
+        "choose",
+        "find",
+        "hands-on",
+        "idea",
+        "interested",
+        "learn",
+        "like",
+        "looking",
+        "practical",
+        "recommend",
+        "suggest",
+        "want",
+    ]
+
+    for word in recommendation_words:
+        if word in text:
+            return True
+
+    return False
+
+
+def build_assistant_response(user, message, command, event):
+    text = f"{command} {message}".lower()
+
+    if "cancel" in text:
+        return build_assistant_cancel_response(user)
+
+    if "schedule" in text and ("my" in text or "show" in text or "list" in text):
+        return build_assistant_schedule_response(user)
+
+    if "my event" in text or "registered" in text:
+        return build_assistant_registered_events_response(user)
+
+    if "session" in text or is_assistant_recommendation_request(text):
+        return build_assistant_session_response(user, event, message)
+
+    if "register" in text or "join" in text:
+        return build_assistant_register_response(event)
+
+    if "help" in text or "capabilities" in text or "what can you do" in text:
+        return {
+            "reply": (
+                "I can use your current EventNow data to explain published events, "
+                "summarise your registered events, list sessions for the event you are viewing, "
+                "guide you through registration or cancellation, and use AI to recommend "
+                "events or sessions from your preferences."
+            )
+        }
+
+    return {
+        "reply": (
+            "I am connected to EventNow now. Ask me about session recommendations, "
+            "registration, cancellation, or your registered events."
+        )
+    }
+
+
+def build_assistant_session_response(user, event, message):
+    if not event:
+        return build_assistant_event_recommendation_response(user, message)
+
+    sessions = list(get_assistant_event_sessions(event))
+    if not sessions:
+        return {
+            "reply": (
+                f"{event.title} does not have scheduled sessions yet. "
+                "Check the event again after the organiser adds sessions."
+            )
+        }
+
+    ai_reply = get_ai_session_recommendation(event, sessions, message)
+    if ai_reply:
+        return {
+            "reply": ai_reply,
+            "action_label": "Register for sessions",
+            "action_url": f"/events/{event.slug}/register/",
+        }
+
+    reply = f"Here are sessions to review in {event.title}:"
+    for session in sessions:
+        speaker = session.speaker_name or "Speaker TBA"
+        reply += (
+            f"\n- {session.start_time:%H:%M} {session.display_title} "
+            f"({session.track.name}) with {speaker}. "
+            f"{session.remaining_capacity} spots left."
+        )
+
+    return {
+        "reply": reply,
+        "action_label": "Register for sessions",
+        "action_url": f"/events/{event.slug}/register/",
+    }
+
+
+def build_assistant_event_recommendation_response(user, message):
+    candidate_events = get_assistant_published_event_candidates(message, user)
+    if not candidate_events:
+        return {
+            "reply": (
+                "I could not find new published events to recommend right now. "
+                "You may already be registered for the closest matches."
+            ),
+            "action_label": "Browse events",
+            "action_url": "/browse/",
+        }
+
+    attendee_context = build_assistant_attendee_context(user)
+    ai_reply = get_ai_event_recommendation(candidate_events, attendee_context, message)
+    if ai_reply:
+        return {
+            "reply": ai_reply,
+            "action_label": "Browse events",
+            "action_url": "/browse/",
+        }
+
+    reply = "Here are published events that may match your interests:"
+    for event in candidate_events[:3]:
+        reply += (
+            f"\n- {event.title} on {event.event_date:%b %d, %Y} "
+            f"at {event.location or 'location TBA'}."
+        )
+
+    reply += "\nOpen an event to review its sessions and register."
+    return {
+        "reply": reply,
+        "action_label": "Browse events",
+        "action_url": "/browse/",
+    }
+
+
+def build_assistant_register_response(event):
+    if not event:
+        return {
+            "reply": (
+                "To register, choose a published event from Browse Events, open it, "
+                "and select Register for Sessions."
+            ),
+            "action_label": "Browse events",
+            "action_url": "/browse/",
+        }
+
+    return {
+        "reply": (
+            f"You can register for {event.title} by opening the registration page, "
+            "selecting the sessions you want, and submitting the form. EventNow will "
+            "check capacity and schedule clashes before saving."
+        ),
+        "action_label": "Register for sessions",
+        "action_url": f"/events/{event.slug}/register/",
+    }
+
+
+def build_assistant_cancel_response(user):
+    registrations = get_assistant_registered_events(user)
+    if not registrations.exists():
+        return {
+            "reply": (
+                "You do not have any active published event registrations to cancel right now."
+            ),
+            "action_label": "Browse events",
+            "action_url": "/browse/",
+        }
+
+    reply = "To cancel, go to My Events and use the Cancel registration button. Your active events are:"
+    for registration in registrations[:4]:
+        reply += f"\n- {registration.event.title}"
+
+    return {
+        "reply": reply,
+        "action_label": "Open My Events",
+        "action_url": "/my-events/",
+    }
+
+
+def build_assistant_schedule_response(user):
+    registrations = (
+        Registration.objects.filter(
+            attendee=user,
+            event__is_published=True,
+            status=Registration.STATUS_CONFIRMED,
+        )
+        .select_related("event")
+        .prefetch_related("selected_sessions__session__track")
+        .order_by("event__event_date", "event__start_time")
+    )
+
+    if not registrations.exists():
+        return {
+            "reply": "You do not have a registered schedule yet.",
+            "action_label": "Browse events",
+            "action_url": "/browse/",
+        }
+
+    reply = "Here is your current EventNow schedule:"
+    for registration in registrations[:3]:
+        event = registration.event
+        reply += f"\n\n{event.title} — {event.event_date:%b %d, %Y}:"
+        selected_sessions = registration.selected_sessions.all()
+        if not selected_sessions:
+            reply += "\n- No sessions selected yet."
+            continue
+
+        for selected_session in selected_sessions[:5]:
+            session = selected_session.session
+            reply += (
+                f"\n- {session.start_time:%H:%M}-{session.end_time:%H:%M}: "
+                f"{session.display_title} ({session.track.name})"
+            )
+
+    return {
+        "reply": reply,
+        "action_label": "Open My Events",
+        "action_url": "/my-events/",
+    }
+
+
+def build_assistant_registered_events_response(user):
+    registrations = get_assistant_registered_events(user)
+    if not registrations.exists():
+        return {
+            "reply": "You are not registered for any published events yet.",
+            "action_label": "Browse events",
+            "action_url": "/browse/",
+        }
+
+    reply = "You are registered for:"
+    for registration in registrations[:4]:
+        event = registration.event
+        session_word = "session"
+        if registration.selected_session_count != 1:
+            session_word = "sessions"
+        reply += (
+            f"\n- {event.title} on {event.event_date:%b %d, %Y} "
+            f"with {registration.selected_session_count} selected {session_word}."
+        )
+
+    return {
+        "reply": reply,
+        "action_label": "Open My Events",
+        "action_url": "/my-events/",
+    }
+
+
+def get_ai_chat_history(request):
+    return request.session.get(AI_CHAT_HISTORY_SESSION_KEY, [])
+
+
+def save_ai_chat_history(request, history):
+    request.session[AI_CHAT_HISTORY_SESSION_KEY] = history[-20:]
+    request.session.modified = True
+
+
+def append_ai_chat_message(request, role, message, action_label=None, action_url=None):
+    history = get_ai_chat_history(request)
+    history.append(
+        {
+            "role": role,
+            "message": message,
+            "action_label": action_label or "",
+            "action_url": action_url or "",
+        }
+    )
+    save_ai_chat_history(request, history)
+
+
+@attendee_required
+def ai_assistant_message_view(request):
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    message = request.POST.get("message", "").strip()
+    command = request.POST.get("command", "").strip()
+    event_slug = request.POST.get("event_slug", "").strip()
+
+    if len(message) > 240:
+        message = message[:240]
+
+    event = get_assistant_event(event_slug)
+    response_data = build_assistant_response(request.user, message, command, event)
+    user_message = message or command or "Assistant request"
+
+    append_ai_chat_message(request, "user", user_message)
+    append_ai_chat_message(
+        request,
+        "assistant",
+        response_data["reply"],
+        response_data.get("action_label"),
+        response_data.get("action_url"),
+    )
+
+    return render(
+        request,
+        "events/partials/_ai_chat_exchange.html",
+        {
+            "user_message": user_message,
+            "reply": response_data["reply"],
+            "action_label": response_data.get("action_label"),
+            "action_url": response_data.get("action_url"),
         },
     )
 

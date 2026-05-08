@@ -46,6 +46,11 @@ urlpatterns = [
     path("browse/", views.browse_view, name="browse"),
     path("my-events/", views.attendee_events_view, name="attendee_events"),
     path(
+        "ai-assistant/message/",
+        views.ai_assistant_message_view,
+        name="ai_assistant_message",
+    ),
+    path(
         "events/<slug:slug>/my-schedule/",
         views.attendee_schedule_view,
         name="attendee_schedule",
