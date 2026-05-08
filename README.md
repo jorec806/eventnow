@@ -1,57 +1,141 @@
 # EventNow
 
-EventNow is a Django web application for managing one-day events with tracks,
-sessions, attendee registration, capacity tracking and organizer workflows.
+EventNow is a Django web application built for the INFS3202/7202 Web
+Information Systems final web project at the University of Queensland.
 
-This project was built for the INFS3202/7202 Web Information Systems final web
-project. The implementation intentionally follows the course style: Django
-models, forms, views, templates, Bootstrap, server-side validation and simple
-role-based access control.
+The chosen project option is **EventNow**, a SaaS-style event management
+platform for one-day conferences, meetups and professional events. The
+application allows organisers to create and publish events, arrange tracks and
+sessions, and review registrations. Attendees can browse public events,
+register for sessions, view their selected schedule, and cancel registrations.
 
-## Current Status
+The implementation uses a straightforward Django structure: models, forms,
+views, templates, Bootstrap, Django authentication, server-side validation,
+Django messages, role checks, and simple CRUD workflows. The goal is not to
+over-engineer the system, but to provide a clear and defendable academic
+implementation of the specification.
 
-Implemented:
+## Project Scope
 
-- Landing page, signup, login and POST-only logout.
-- Organizer event CRUD.
-- Track and session CRUD through Event Manager.
-- Schedule view with 30-minute slots.
-- Public event pages and attendee registration.
-- Attendee My Events and read-only schedule pages.
-- Attendee cancel registration flow.
-- Registration tracking and session capacity.
-- Django Admin for users, events, registrations and SaaS subscriptions.
-- Responsive Bootstrap UI with mobile offcanvas navigation.
-- GenAI attendee assistant for event/session guidance and recommendations.
+EventNow supports three main user types:
 
-Pending:
+- **Admin**: uses Django Admin to manage users, events, registrations and SaaS
+  subscriptions.
+- **Organizer**: creates events, tracks and sessions, publishes events, and
+  reviews attendee registrations.
+- **Attendee**: browses published events, registers for sessions, views a
+  personal schedule, and cancels registrations.
 
-- Final deployment to UQCloud.
-- Final feature declaration form.
+The project uses a local SQLite database for development and demonstration.
+The final deployed version is intended to run on UQCloud.
 
-## Run Locally
+## Implemented Features
+
+### Authentication And Roles
+
+- Landing page.
+- Email/password signup and login.
+- POST-only logout.
+- Custom user role field for `organizer` and `attendee`.
+- Django staff/superuser accounts for admin access.
+- Role-based redirects and page protection.
+- Organizer-only and attendee-only decorators.
+- Ownership checks so organisers can manage only their own events.
+
+### Organizer Features
+
+- Organizer dashboard listing created events.
+- Event create, edit and delete.
+- Event publish and unpublish.
+- Track create, edit and delete.
+- Session create, edit and delete.
+- Event Manager page for managing event content.
+- Schedule view showing sessions in 30-minute time slots.
+- Registration Manager page showing attendees and selected sessions.
+
+### Attendee And Public Features
+
+- Public Browse Events page.
+- Search on Browse Events by event, topic, location, track, session or speaker.
+- Public event detail page.
+- Interactive session registration form.
+- Capacity checks.
+- Schedule clash validation.
+- Attendee My Events page.
+- Read-only attendee schedule page.
+- Cancel registration flow.
+- Registered badge on public event cards where relevant.
+
+### Admin Features
+
+- Django Admin enabled.
+- Admin can manage users, events, tracks, sessions and registrations.
+- SaaS subscription model for organizer accounts.
+- Organizer signups automatically receive an active subscription.
+- Admin can list, edit and archive subscriptions.
+
+### User Interface
+
+- Bootstrap-based responsive layout.
+- Mobile offcanvas navigation.
+- Consistent EventNow visual theme.
+- Accessible form labels and button text.
+- Django messages for user feedback.
+- Responsive event cards for desktop, tablet and mobile.
+
+### GenAI Feature
+
+EventNow includes an attendee-only AI Assistant. The assistant is not a generic
+chatbot; it uses EventNow data from the database.
+
+The assistant can:
+
+- Ask for preferences when an attendee asks for a recommendation without giving
+  enough detail.
+- Recommend published events based on attendee interests.
+- Recommend sessions inside the current event when the attendee explicitly asks
+  about that event.
+- Avoid recommending draft events or events where the attendee is already
+  registered.
+- Explain partial matches and no-match situations.
+- Show the attendee's registered events.
+- Show the attendee's selected schedule.
+- Guide attendees to registration and cancellation workflows.
+- Reject requests outside the EventNow scope.
+
+The AI integration uses a server-side request flow: the browser sends a request
+to Django, Django keeps the API key server-side, and Django sends controlled
+EventNow context to the model. The assistant uses partial HTML updates and
+Django sessions for temporary chat history.
+
+If the OpenAI API key is missing or the API call fails, the application remains
+usable and falls back to deterministic EventNow guidance.
+
+## Technology Stack
+
+- Python
+- Django
+- SQLite
+- Bootstrap 5
+- Bootstrap Icons
+- HTMX for partial AI assistant updates
+- OpenAI API for the optional GenAI feature
+
+## Local Setup
+
+Create and activate a virtual environment, then install dependencies:
 
 ```bash
-./venv/bin/python -B manage.py runserver
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
 ```
 
-Optional AI assistant setup:
-
-Create a `.env` file in the same folder as `manage.py`:
-
-```env
-OPENAI_API_KEY=your-new-api-key
-OPENAI_MODEL=gpt-5.4-mini
-```
-
-Then run:
+Run the development server:
 
 ```bash
-./venv/bin/python -B manage.py runserver
+python -B manage.py runserver
 ```
-
-If `OPENAI_API_KEY` is not set, EventNow still works and the assistant falls
-back to local EventNow data.
 
 Open:
 
@@ -59,66 +143,105 @@ Open:
 http://127.0.0.1:8000/
 ```
 
-## Run Checks And Tests
+## Optional AI Setup
 
-```bash
-./venv/bin/python -B manage.py check
-./venv/bin/python -B manage.py makemigrations --check --dry-run
-./venv/bin/python -B manage.py test
-git diff --check
+Create a `.env` file in the same directory as `manage.py`:
+
+```env
+OPENAI_API_KEY=your-api-key-here
+OPENAI_MODEL=gpt-5.4-mini
 ```
+
+The `.env` file must not be committed or submitted publicly.
 
 ## Demo Accounts
 
-Demo login details are documented in:
+Demo account details are provided in:
 
 ```text
 demo_accounts.md
 ```
 
-Use the admin account for Django Admin:
+Use Django Admin at:
 
 ```text
 http://127.0.0.1:8000/admin/
 ```
 
-Use organizer and attendee accounts through:
+Use normal application login at:
 
 ```text
 http://127.0.0.1:8000/accounts/login/
 ```
 
-## GenAI Declaration
+## Local Checks
 
-The assessment specification allows the use of Generative AI, but requires that
-its use is declared. EventNow will declare GenAI use in this README and in the
-final feature declaration form.
+The following checks were used during development:
 
-Current GenAI use:
+```bash
+python -B manage.py check
+python -B manage.py makemigrations --check --dry-run
+python -B manage.py test
+git diff --check
+```
 
-- AI tools were used as a development assistant for planning, code review,
-  debugging, UI analysis and explanation of Django concepts.
+At the latest local checkpoint, the test suite contains 70 tests and passes.
 
-Implemented GenAI feature:
+## Database Notes
 
-- EventNow AI Session Assistant.
-- The assistant is shown only to logged-in attendees.
-- The chatbox sends messages to a Django view using HTMX `hx-post`, CSRF
-  protection and Django partial templates, following the Applied Class 7
-  pattern.
-- The backend uses EventNow database context such as event details, tracks,
-  sessions, speakers, times and remaining capacity.
-- When attendees ask for recommendations on an event page, the backend can call
-  the OpenAI API using the server-side `OPENAI_API_KEY` value loaded from `.env`.
-- If the API key is missing or the API call fails, the assistant falls back to
-  local deterministic guidance so the app remains usable.
-- The assistant does not directly register or cancel attendance. It recommends
-  sessions and links attendees back to normal EventNow forms where the user
-  confirms any action.
+For the local academic demonstration, the SQLite database includes demo users,
+published demo events, tracks, sessions and registrations. The database is used
+to make manual marking and AI feature testing easier.
 
-## Notes For Marking
+For UQCloud deployment, the current plan is to deploy the project with the
+prepared SQLite database unless deployment requirements require a different
+database setup.
 
-- The source of truth for features is the project specification in `docs/spec/`.
-- Course tutorial patterns are in `docs/tutorials/`.
-- The final deployed URL and any additional deployment notes must be added after
-  UQCloud deployment.
+## Assessment Mapping
+
+The project addresses the main EventNow specification requirements:
+
+- Landing page and authentication.
+- Role-based authorization.
+- Admin subscription management with archive support.
+- Event CRUD.
+- Track and session CRUD.
+- Event scheduling.
+- Public event website.
+- Event registration with session selection.
+- Registration tracking and capacity.
+- Responsive and accessible UI.
+- Clear workflows, navigation and feedback.
+- GenAI advanced feature.
+
+The remaining assessment tasks before final submission are:
+
+- Deploy to UQCloud.
+- Add the deployed URL.
+- Finalize the feature declaration form.
+
+## AI Acknowledgment
+
+OpenAI Codex was used during the development of this project as a learning and
+coding assistant. In particular, Codex assistance was used to help plan the
+EventNow feature roadmap, review Django implementation decisions, debug errors,
+improve UI consistency, write and review tests, and draft project
+documentation.
+
+Codex assistance was also used to help implement the EventNow AI Assistant
+feature. This includes the attendee chat interface, the Django endpoint that
+receives assistant messages, the prompt structure used for event and session
+recommendations, and the fallback behaviour used when the external AI service
+is unavailable.
+
+The implemented AI feature uses the OpenAI API through server-side Django code.
+The API key is loaded from a local `.env` file and is not exposed to the
+browser. The assistant only receives controlled EventNow context from the
+database, such as published events, tracks, sessions, speakers, times,
+registration status and remaining capacity. The assistant does not directly
+perform registration or cancellation actions; users confirm those actions
+through normal EventNow forms.
+
+## Deployment URL
+
+To be added after UQCloud deployment.

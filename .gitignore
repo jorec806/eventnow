@@ -1,11 +1,27 @@
+# Local assistant/project memory
 CLAUDE.md
-mockups
+memory.md
 .claude/
 
+# Local design scratch files
+mockups/
+
+# macOS
 .DS_Store
+
+# Local database files
 db.sqlite3
 db.sqlite3.*
+
+# Local virtual environment
 venv/
+
+# Python cache files
 __pycache__/
 *.py[cod]
+
+# Local secrets
 .env
+
+# One-off local demo data scripts
+events/management/commands/seed_demo_events.py

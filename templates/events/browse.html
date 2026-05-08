@@ -10,7 +10,31 @@
     <p class="text-muted-custom mb-0">Find published EventNow events and register for sessions.</p>
   </div>
 
+  <form method="get" class="browse-search mb-4" role="search">
+    <label for="eventSearch" class="form-label label-upper mb-2">Search events</label>
+    <div class="browse-search-row">
+      <input
+        type="search"
+        id="eventSearch"
+        name="q"
+        class="form-control"
+        value="{{ search_query }}"
+        placeholder="Search by topic, event, location, track or session"
+      >
+      <button type="submit" class="btn btn-primary browse-search-button">
+        <i class="bi bi-search me-1" aria-hidden="true"></i>
+        Search
+      </button>
+      {% if search_query %}
+        <a href="{% url 'events:browse' %}" class="btn btn-outline-primary browse-search-button">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
   {% if events %}
+    {% if search_query %}
+      <p class="text-muted-custom mb-3">Showing results for "{{ search_query }}".</p>
+    {% endif %}
     <div class="event-card-grid public-events-grid">
       {% for event in events %}
         <article class="card event-card public-event-card overflow-hidden">
@@ -45,8 +69,14 @@
   {% else %}
     <section class="card p-5 text-center">
       <i class="bi bi-search text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
-      <h2 class="h4 mb-2">No published events yet</h2>
-      <p class="text-muted-custom mb-0">Published events will appear here once organisers create them.</p>
+      {% if search_query %}
+        <h2 class="h4 mb-2">No events found</h2>
+        <p class="text-muted-custom mb-3">Try another topic, event name, location, track or session.</p>
+        <a href="{% url 'events:browse' %}" class="btn btn-outline-primary align-self-center">Clear search</a>
+      {% else %}
+        <h2 class="h4 mb-2">No published events yet</h2>
+        <p class="text-muted-custom mb-0">Published events will appear here once organisers create them.</p>
+      {% endif %}
     </section>
   {% endif %}
 </section>

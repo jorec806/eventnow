@@ -5,6 +5,18 @@ import urllib.request
 from django.conf import settings
 
 OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions"
+ALLOWED_ASSISTANT_INTENTS = [
+    "ask_preferences",
+    "recommend_events",
+    "recommend_sessions",
+    "explain_recommendation",
+    "no_match",
+    "my_events",
+    "my_schedule",
+    "register_guidance",
+    "cancel_guidance",
+    "out_of_scope",
+]
 
 
 def build_session_context(event, sessions):
@@ -94,7 +106,8 @@ def build_event_recommendation_messages(events, attendee_context, attendee_messa
         "Use the attendee context to avoid duplicates and make helpful recommendations. "
         "Write like a helpful assistant, not like a static list. "
         "Explain why each event matches the attendee's free-text preferences. "
-        "If there is no exact match, say which available event is the closest fit. "
+        "If the provided events do not clearly match the attendee's preferences, say that "
+        "there is no suitable match instead of forcing a weak recommendation. "
         "Keep the answer concise and recommend at most 3 events."
     )
 
@@ -105,6 +118,46 @@ def build_event_recommendation_messages(events, attendee_context, attendee_messa
         "Return the 3 best matching events with short reasons. "
         "If fewer than 3 suitable events are available, return fewer. "
         "Tell the attendee to open an event to review sessions and register."
+    )
+
+    return [
+        {"role": "developer", "content": developer_message},
+        {"role": "user", "content": user_message},
+    ]
+
+
+def build_intent_classification_messages(attendee_message, has_current_event):
+    current_page_context = "The attendee is currently viewing an event page."
+    if not has_current_event:
+        current_page_context = "The attendee is not currently viewing a specific event page."
+
+    developer_message = (
+        "You classify EventNow attendee chat messages. "
+        "Return only JSON with two string keys: intent and preferences. "
+        "Do not add markdown or explanation. "
+        "Allowed intent values are: "
+        + ", ".join(ALLOWED_ASSISTANT_INTENTS)
+        + ". "
+        "Use ask_preferences when the attendee wants a recommendation but gives no clear "
+        "topic, goal, level, or interest. Examples: 'find me an event', 'recommend sessions', "
+        "'I am bored', 'what should I attend'. "
+        "Use recommend_events when the attendee gives a topic or goal and wants events. "
+        "If the attendee gives a topic such as Linux, music, cooking, AI or cybersecurity, "
+        "prefer recommend_events unless they clearly ask for sessions in the current event. "
+        "Use recommend_sessions only when the attendee clearly asks for sessions in this "
+        "event, this page, here, or the current event. "
+        "Use register_guidance for questions about how to register, join, or sign up. "
+        "Use cancel_guidance for cancellation or unregister questions. "
+        "Use my_events for requests about registered events. "
+        "Use my_schedule for requests about the attendee's schedule. "
+        "Use out_of_scope for anything outside EventNow events, sessions, registration, "
+        "cancellation, or recommendations."
+    )
+
+    user_message = (
+        f"{current_page_context}\n"
+        f"Attendee message: {attendee_message}\n\n"
+        "JSON only. Example: {\"intent\": \"ask_preferences\", \"preferences\": \"\"}"
     )
 
     return [
@@ -148,6 +201,34 @@ def call_openai_chat_completion(messages):
         return None
 
 
+def parse_intent_response(content):
+    if not content:
+        return None
+
+    cleaned_content = content.strip()
+    if cleaned_content.startswith("```"):
+        cleaned_content = cleaned_content.replace("```json", "").replace("```", "").strip()
+
+    try:
+        data = json.loads(cleaned_content)
+    except json.JSONDecodeError:
+        return None
+
+    intent = data.get("intent", "")
+    preferences = data.get("preferences", "")
+
+    if intent not in ALLOWED_ASSISTANT_INTENTS:
+        return None
+
+    if not isinstance(preferences, str):
+        preferences = ""
+
+    return {
+        "intent": intent,
+        "preferences": preferences.strip(),
+    }
+
+
 def get_ai_session_recommendation(event, sessions, attendee_message):
     if not event or not sessions:
         return None
@@ -162,3 +243,12 @@ def get_ai_event_recommendation(events, attendee_context, attendee_message):
 
     messages = build_event_recommendation_messages(events, attendee_context, attendee_message)
     return call_openai_chat_completion(messages)
+
+
+def get_ai_message_intent(attendee_message, has_current_event=False):
+    if not attendee_message:
+        return {"intent": "out_of_scope", "preferences": ""}
+
+    messages = build_intent_classification_messages(attendee_message, has_current_event)
+    content = call_openai_chat_completion(messages)
+    return parse_intent_response(content)

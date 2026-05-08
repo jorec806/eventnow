@@ -9,7 +9,7 @@ from accounts.decorators import attendee_required, organizer_required
 from registrations.forms import RegistrationForm
 from registrations.models import Registration, RegistrationSession
 
-from .ai import get_ai_event_recommendation, get_ai_session_recommendation
+from .ai import get_ai_event_recommendation, get_ai_message_intent, get_ai_session_recommendation
 from .forms import EventForm, SessionForm, TrackForm
 from .models import Event, Session, Track, minutes_to_time, time_to_minutes
 
@@ -387,8 +387,21 @@ def session_delete_view(request, event_pk, session_pk):
 
 
 def browse_view(request):
+    search_query = request.GET.get("q", "").strip()
     events = Event.objects.filter(is_published=True)
     registered_event_ids = []
+
+    if search_query:
+        events = events.filter(
+            Q(title__icontains=search_query)
+            | Q(description__icontains=search_query)
+            | Q(location__icontains=search_query)
+            | Q(tracks__name__icontains=search_query)
+            | Q(tracks__description__icontains=search_query)
+            | Q(tracks__sessions__title__icontains=search_query)
+            | Q(tracks__sessions__description__icontains=search_query)
+            | Q(tracks__sessions__speaker_name__icontains=search_query)
+        ).distinct()
 
     if request.user.is_authenticated and request.user.role == "attendee":
         registered_event_ids = Registration.objects.filter(
@@ -400,8 +413,9 @@ def browse_view(request):
         request,
         "events/browse.html",
         {
-            "events": events,
+            "events": events.order_by("event_date", "start_time"),
             "registered_event_ids": registered_event_ids,
+            "search_query": search_query,
         },
     )
 
@@ -466,12 +480,52 @@ def get_assistant_event_sessions(event):
     ).select_related("track")[:5]
 
 
+def is_assistant_current_event_request(message):
+    text = message.lower()
+    current_event_phrases = [
+        "current event",
+        "this event",
+        "this page",
+        "these sessions",
+        "this session",
+        "here",
+    ]
+
+    for phrase in current_event_phrases:
+        if phrase in text:
+            return True
+
+    return False
+
+
+def does_event_match_assistant_preferences(event, message):
+    tokens = get_assistant_search_tokens(message)
+    if not event or not tokens:
+        return False
+
+    query = Q()
+    for token in tokens:
+        query = query | Q(title__icontains=token)
+        query = query | Q(description__icontains=token)
+        query = query | Q(location__icontains=token)
+        query = query | Q(tracks__name__icontains=token)
+        query = query | Q(tracks__description__icontains=token)
+        query = query | Q(tracks__sessions__title__icontains=token)
+        query = query | Q(tracks__sessions__description__icontains=token)
+        query = query | Q(tracks__sessions__speaker_name__icontains=token)
+
+    return Event.objects.filter(pk=event.pk).filter(query).exists()
+
+
 def get_assistant_search_tokens(message):
     stop_words = [
         "about",
         "event",
         "events",
+        "find",
         "help",
+        "me",
+        "my",
         "interested",
         "like",
         "please",
@@ -479,8 +533,10 @@ def get_assistant_search_tokens(message):
         "session",
         "sessions",
         "show",
+        "should",
         "the",
         "want",
+        "what",
         "with",
     ]
     tokens = []
@@ -535,10 +591,8 @@ def get_assistant_published_event_candidates(message, user=None):
             | Q(tracks__sessions__speaker_name__icontains=message)
         )
 
-    if not events.exists():
-        events = Event.objects.filter(is_published=True)
-        if registered_event_ids:
-            events = events.exclude(pk__in=registered_event_ids)
+    if not events.exists() and message.strip():
+        return []
 
     session_query = Session.objects.filter(
         start_time__isnull=False,
@@ -552,6 +606,28 @@ def get_assistant_published_event_candidates(message, user=None):
         events.distinct()
         .prefetch_related(Prefetch("tracks", queryset=track_query, to_attr="prefetched_tracks"))
         .order_by("event_date", "start_time")[:6]
+    )
+
+
+def get_assistant_published_events_for_ai(user=None):
+    events = Event.objects.filter(is_published=True)
+    registered_event_ids = get_assistant_registered_event_ids(user)
+
+    if registered_event_ids:
+        events = events.exclude(pk__in=registered_event_ids)
+
+    session_query = Session.objects.filter(
+        start_time__isnull=False,
+        end_time__isnull=False,
+    )
+    track_query = Track.objects.prefetch_related(
+        Prefetch("sessions", queryset=session_query, to_attr="prefetched_sessions")
+    )
+
+    return list(
+        events.distinct()
+        .prefetch_related(Prefetch("tracks", queryset=track_query, to_attr="prefetched_tracks"))
+        .order_by("event_date", "start_time")[:40]
     )
 
 
@@ -600,8 +676,116 @@ def is_assistant_recommendation_request(text):
     return False
 
 
-def build_assistant_response(user, message, command, event):
+def has_assistant_recommendation_preferences(message):
+    cleaned_message = message.lower().strip()
+    generic_messages = [
+        "",
+        "recommend",
+        "recommend event",
+        "recommend events",
+        "recommend session",
+        "recommend sessions",
+        "help me find an event",
+        "help me find events",
+        "what should i attend",
+        "what should i attend?",
+    ]
+
+    if cleaned_message in generic_messages:
+        return False
+
+    tokens = get_assistant_search_tokens(message)
+    if tokens:
+        vague_tokens = [
+            "bored",
+            "cool",
+            "fun",
+            "interesting",
+            "nice",
+            "something",
+        ]
+        for token in tokens:
+            if token not in vague_tokens:
+                return True
+        return False
+
+    preference_words = [
+        "ai",
+        "art",
+        "beginner",
+        "business",
+        "cloud",
+        "coding",
+        "cooking",
+        "cyber",
+        "data",
+        "design",
+        "django",
+        "food",
+        "game",
+        "hardware",
+        "linux",
+        "music",
+        "opening",
+        "practical",
+        "programming",
+        "keynote",
+        "keynotes",
+        "robot",
+        "sales",
+        "security",
+        "startup",
+        "web",
+    ]
+
+    for word in preference_words:
+        if word in cleaned_message:
+            return True
+
+    return False
+
+
+def build_assistant_preference_question(event=None):
+    if event:
+        reply = (
+            f"I can recommend sessions for {event.title}, but I need your interests first. "
+            "Tell me what you are looking for, for example: beginner-friendly talks, "
+            "hands-on workshops, cloud, cybersecurity, business, AI, or web development."
+        )
+    else:
+        reply = (
+            "I can recommend events, but I need your interests first. "
+            "Tell me a topic or goal, for example: music, art, cooking, Linux, cybersecurity, "
+            "AI, robotics, game development, sales, business analytics, or beginner-friendly programming."
+        )
+
+    return {"reply": reply}
+
+
+def build_assistant_capabilities_response():
+    return {
+        "reply": (
+            "Thanks for asking! I can do the following:"
+            "\n- Explain published EventNow events using current event data."
+            "\n- Summarise the events you are registered for."
+            "\n- Show your selected schedule from the database."
+            "\n- List sessions for the event you are viewing."
+            "\n- Guide you through registration or cancellation."
+            "\n- Use AI to recommend events or sessions from your preferences."
+        )
+    }
+
+
+def build_assistant_command_response(user, message, command, event):
     text = f"{command} {message}".lower()
+
+    if not command:
+        if "capabilities" in text or "what can you do" in text:
+            return build_assistant_capabilities_response()
+        return None
+
+    if "capabilities" in text or "what can you do" in text:
+        return build_assistant_capabilities_response()
 
     if "cancel" in text:
         return build_assistant_cancel_response(user)
@@ -612,31 +796,129 @@ def build_assistant_response(user, message, command, event):
     if "my event" in text or "registered" in text:
         return build_assistant_registered_events_response(user)
 
-    if "session" in text or is_assistant_recommendation_request(text):
-        return build_assistant_session_response(user, event, message)
-
-    if "register" in text or "join" in text:
+    if "register" in text or "join" in text or "sign up" in text:
         return build_assistant_register_response(event)
 
+    if "help" in text:
+        return build_assistant_capabilities_response()
+
+    if "recommend" in text:
+        return build_assistant_session_response(user, event, message)
+
+    return None
+
+
+def get_fallback_assistant_intent(message, event):
+    text = message.lower()
+
+    if "cancel" in text:
+        return {"intent": "cancel_guidance", "preferences": ""}
+
+    if "schedule" in text and ("my" in text or "show" in text or "list" in text):
+        return {"intent": "my_schedule", "preferences": ""}
+
+    if "my event" in text or "registered" in text:
+        return {"intent": "my_events", "preferences": ""}
+
+    if "register" in text or "join" in text or "sign up" in text:
+        return {"intent": "register_guidance", "preferences": ""}
+
     if "help" in text or "capabilities" in text or "what can you do" in text:
+        return {"intent": "out_of_scope", "preferences": ""}
+
+    if "event" in text and "session" not in text and is_assistant_recommendation_request(text):
+        if not has_assistant_recommendation_preferences(message):
+            return {"intent": "ask_preferences", "preferences": ""}
+        return {"intent": "recommend_events", "preferences": message}
+
+    if "session" in text or is_assistant_recommendation_request(text):
+        if not has_assistant_recommendation_preferences(message):
+            return {"intent": "ask_preferences", "preferences": ""}
+        if event:
+            return {"intent": "recommend_sessions", "preferences": message}
+        return {"intent": "recommend_events", "preferences": message}
+
+    return {"intent": "out_of_scope", "preferences": ""}
+
+
+def build_assistant_intent_response(user, message, event, intent_data):
+    intent = intent_data.get("intent", "out_of_scope")
+    preferences = intent_data.get("preferences", "") or message
+
+    if intent == "ask_preferences":
+        return build_assistant_preference_question()
+
+    if intent == "recommend_events":
+        if not has_assistant_recommendation_preferences(preferences):
+            return build_assistant_preference_question()
+        return build_assistant_event_recommendation_response(user, preferences)
+
+    if intent == "recommend_sessions":
+        if not event:
+            if not has_assistant_recommendation_preferences(preferences):
+                return build_assistant_preference_question()
+            return build_assistant_event_recommendation_response(user, preferences)
+
+        if not is_assistant_current_event_request(message):
+            if not does_event_match_assistant_preferences(event, preferences):
+                return build_assistant_event_recommendation_response(user, preferences)
+
+        return build_assistant_session_response(user, event, preferences)
+
+    if intent == "explain_recommendation":
+        if event:
+            return build_assistant_session_response(user, event, preferences)
+        if has_assistant_recommendation_preferences(preferences):
+            return build_assistant_event_recommendation_response(user, preferences)
+        return build_assistant_preference_question()
+
+    if intent == "no_match":
         return {
             "reply": (
-                "I can use your current EventNow data to explain published events, "
-                "summarise your registered events, list sessions for the event you are viewing, "
-                "guide you through registration or cancellation, and use AI to recommend "
-                "events or sessions from your preferences."
-            )
+                "I could not find a published EventNow event that matches those interests. "
+                "Try another topic such as music, art, cooking, Linux, cybersecurity, AI, "
+                "robotics, game development, sales, or business analytics."
+            ),
+            "action_label": "Browse events",
+            "action_url": "/browse/",
         }
+
+    if intent == "my_events":
+        return build_assistant_registered_events_response(user)
+
+    if intent == "my_schedule":
+        return build_assistant_schedule_response(user)
+
+    if intent == "register_guidance":
+        return build_assistant_register_response(event)
+
+    if intent == "cancel_guidance":
+        return build_assistant_cancel_response(user)
 
     return {
         "reply": (
-            "I am connected to EventNow now. Ask me about session recommendations, "
-            "registration, cancellation, or your registered events."
+            "Sorry, this is beyond my EventNow scope. Try asking about events, "
+            "sessions, registration, cancellation, or your schedule."
         )
     }
 
 
+def build_assistant_response(user, message, command, event):
+    command_response = build_assistant_command_response(user, message, command, event)
+    if command_response:
+        return command_response
+
+    intent_data = get_ai_message_intent(message, has_current_event=bool(event))
+    if not intent_data:
+        intent_data = get_fallback_assistant_intent(message, event)
+
+    return build_assistant_intent_response(user, message, event, intent_data)
+
+
 def build_assistant_session_response(user, event, message):
+    if not has_assistant_recommendation_preferences(message):
+        return build_assistant_preference_question(event)
+
     if not event:
         return build_assistant_event_recommendation_response(user, message)
 
@@ -674,12 +956,11 @@ def build_assistant_session_response(user, event, message):
 
 
 def build_assistant_event_recommendation_response(user, message):
-    candidate_events = get_assistant_published_event_candidates(message, user)
+    candidate_events = get_assistant_published_events_for_ai(user)
     if not candidate_events:
         return {
             "reply": (
-                "I could not find new published events to recommend right now. "
-                "You may already be registered for the closest matches."
+                "I could not find any published EventNow events available to recommend right now."
             ),
             "action_label": "Browse events",
             "action_url": "/browse/",
@@ -690,6 +971,18 @@ def build_assistant_event_recommendation_response(user, message):
     if ai_reply:
         return {
             "reply": ai_reply,
+            "action_label": "Browse events",
+            "action_url": "/browse/",
+        }
+
+    candidate_events = get_assistant_published_event_candidates(message, user)
+    if not candidate_events:
+        return {
+            "reply": (
+                "I could not find a published EventNow event that matches those interests. "
+                "Try another topic such as music, art, cooking, Linux, cybersecurity, AI, "
+                "robotics, game development, sales, or business analytics."
+            ),
             "action_label": "Browse events",
             "action_url": "/browse/",
         }
@@ -713,7 +1006,7 @@ def build_assistant_register_response(event):
     if not event:
         return {
             "reply": (
-                "To register, choose a published event from Browse Events, open it, "
+                "To register to an event, choose a published event from Browse Events, open it, "
                 "and select Register for Sessions."
             ),
             "action_label": "Browse events",
@@ -722,7 +1015,7 @@ def build_assistant_register_response(event):
 
     return {
         "reply": (
-            f"You can register for {event.title} by opening the registration page, "
+            f"You can register to {event.title} by opening the registration page, "
             "selecting the sessions you want, and submitting the form. EventNow will "
             "check capacity and schedule clashes before saving."
         ),

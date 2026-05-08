@@ -457,6 +457,25 @@ h4 {
   box-shadow: 0 10px 24px rgba(25, 135, 84, 0.22);
 }
 
+.browse-search {
+  max-width: 760px;
+}
+
+.browse-search-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.browse-search-row .form-control {
+  min-height: 46px;
+}
+
+.browse-search-button {
+  min-height: 46px;
+  white-space: nowrap;
+}
+
 .event-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 360px));
@@ -478,6 +497,14 @@ h4 {
 }
 
 @media (max-width: 575.98px) {
+  .browse-search-row {
+    flex-direction: column;
+  }
+
+  .browse-search-button {
+    width: 100%;
+  }
+
   .event-card-grid {
     grid-template-columns: minmax(0, 1fr);
   }
