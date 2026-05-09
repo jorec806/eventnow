@@ -31,7 +31,7 @@
           <li><hr class="dropdown-divider"></li>
           <li>
             {% if user.is_staff %}
-              <a class="dropdown-item" href="/admin/">
+              <a class="dropdown-item" href="{% url 'admin:index' %}">
                 <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
                 Admin
               </a>
@@ -76,7 +76,7 @@
     </div>
     <div class="d-grid gap-2">
       {% if user.is_staff %}
-        <a class="btn btn-outline-primary text-start" href="/admin/">
+        <a class="btn btn-outline-primary text-start" href="{% url 'admin:index' %}">
           <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
           Admin
         </a>

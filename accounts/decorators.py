@@ -11,9 +11,9 @@ def organizer_required(view_func):
 
         messages.error(request, "You need an organiser account to access that page.")
         if request.user.role == "attendee":
-            return redirect("/browse/")
+            return redirect("events:browse")
         if request.user.is_staff:
-            return redirect("/admin/")
+            return redirect("admin:index")
         return redirect("landing")
 
     return wrapper
@@ -27,9 +27,9 @@ def attendee_required(view_func):
 
         messages.error(request, "You need an attendee account to access that page.")
         if request.user.role == "organizer":
-            return redirect("/events/")
+            return redirect("events:dashboard")
         if request.user.is_staff:
-            return redirect("/admin/")
+            return redirect("admin:index")
         return redirect("landing")
 
     return wrapper

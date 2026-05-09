@@ -32,11 +32,11 @@ def landing_view(request):
 
 def redirect_after_auth(user):
     if user.is_staff:
-        return redirect("/admin/")
+        return redirect("admin:index")
     if user.role == "organizer":
-        return redirect("/events/")
+        return redirect("events:dashboard")
     if user.role == "attendee":
-        return redirect("/browse/")
+        return redirect("events:browse")
     return redirect("landing")
 
 

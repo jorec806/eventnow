@@ -43,7 +43,7 @@
               <li><hr class="dropdown-divider"></li>
               <li>
                 {% if user.is_staff %}
-                  <a class="dropdown-item" href="/admin/">
+                  <a class="dropdown-item" href="{% url 'admin:index' %}">
                     <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
                     Admin
                   </a>
@@ -95,7 +95,7 @@
         </div>
         <div class="d-grid gap-2">
           {% if user.is_staff %}
-            <a class="btn btn-outline-primary text-start" href="/admin/">
+            <a class="btn btn-outline-primary text-start" href="{% url 'admin:index' %}">
               <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
               Admin
             </a>
@@ -142,15 +142,15 @@
         <div class="col-lg-3">
           <div class="d-flex flex-column gap-2">
             {% if user.is_authenticated and user.is_staff %}
-              <a href="/admin/" class="btn btn-primary btn-lg">Admin</a>
+              <a href="{% url 'admin:index' %}" class="btn btn-primary btn-lg">Admin</a>
             {% elif user.is_authenticated and user.role == "organizer" %}
               <a href="{% url 'events:event_create' %}" class="btn btn-primary btn-lg">Create Event</a>
               <a href="{% url 'events:dashboard' %}" class="btn btn-outline-primary btn-lg">My Events</a>
             {% elif user.is_authenticated %}
-              <a href="/browse/" class="btn btn-primary btn-lg">Find Events</a>
+              <a href="{% url 'events:browse' %}" class="btn btn-primary btn-lg">Find Events</a>
             {% else %}
               <a href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}" class="btn btn-primary btn-lg">Create Event</a>
-              <a href="/browse/" class="btn btn-outline-primary btn-lg">Find Events</a>
+              <a href="{% url 'events:browse' %}" class="btn btn-outline-primary btn-lg">Find Events</a>
             {% endif %}
           </div>
           <p class="mt-3 mb-0" style="color: var(--text-muted); font-size: 0.82rem;">
@@ -209,7 +209,7 @@
       </div>
 
       <div class="text-center mt-4">
-        <a href="/browse/" class="btn btn-outline-primary px-4">View all events</a>
+        <a href="{% url 'events:browse' %}" class="btn btn-outline-primary px-4">View all events</a>
       </div>
     </section>
   </main>

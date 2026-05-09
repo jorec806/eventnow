@@ -4,6 +4,7 @@ from django.db import transaction
 from django.db.models import Count, Max, Prefetch, Q
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from accounts.decorators import attendee_required, organizer_required
 from registrations.forms import RegistrationForm
@@ -880,7 +881,7 @@ def build_assistant_intent_response(user, message, event, intent_data):
                 "robotics, game development, sales, or business analytics."
             ),
             "action_label": "Browse events",
-            "action_url": "/browse/",
+            "action_url": reverse("events:browse"),
         }
 
     if intent == "my_events":
@@ -936,7 +937,7 @@ def build_assistant_session_response(user, event, message):
         return {
             "reply": ai_reply,
             "action_label": "Register for sessions",
-            "action_url": f"/events/{event.slug}/register/",
+            "action_url": reverse("events:event_register", args=[event.slug]),
         }
 
     reply = f"Here are sessions to review in {event.title}:"
@@ -951,7 +952,7 @@ def build_assistant_session_response(user, event, message):
     return {
         "reply": reply,
         "action_label": "Register for sessions",
-        "action_url": f"/events/{event.slug}/register/",
+        "action_url": reverse("events:event_register", args=[event.slug]),
     }
 
 
@@ -963,7 +964,7 @@ def build_assistant_event_recommendation_response(user, message):
                 "I could not find any published EventNow events available to recommend right now."
             ),
             "action_label": "Browse events",
-            "action_url": "/browse/",
+            "action_url": reverse("events:browse"),
         }
 
     attendee_context = build_assistant_attendee_context(user)
@@ -972,7 +973,7 @@ def build_assistant_event_recommendation_response(user, message):
         return {
             "reply": ai_reply,
             "action_label": "Browse events",
-            "action_url": "/browse/",
+            "action_url": reverse("events:browse"),
         }
 
     candidate_events = get_assistant_published_event_candidates(message, user)
@@ -984,7 +985,7 @@ def build_assistant_event_recommendation_response(user, message):
                 "robotics, game development, sales, or business analytics."
             ),
             "action_label": "Browse events",
-            "action_url": "/browse/",
+            "action_url": reverse("events:browse"),
         }
 
     reply = "Here are published events that may match your interests:"
@@ -998,7 +999,7 @@ def build_assistant_event_recommendation_response(user, message):
     return {
         "reply": reply,
         "action_label": "Browse events",
-        "action_url": "/browse/",
+        "action_url": reverse("events:browse"),
     }
 
 
@@ -1010,7 +1011,7 @@ def build_assistant_register_response(event):
                 "and select Register for Sessions."
             ),
             "action_label": "Browse events",
-            "action_url": "/browse/",
+            "action_url": reverse("events:browse"),
         }
 
     return {
@@ -1020,7 +1021,7 @@ def build_assistant_register_response(event):
             "check capacity and schedule clashes before saving."
         ),
         "action_label": "Register for sessions",
-        "action_url": f"/events/{event.slug}/register/",
+        "action_url": reverse("events:event_register", args=[event.slug]),
     }
 
 
@@ -1032,7 +1033,7 @@ def build_assistant_cancel_response(user):
                 "You do not have any active published event registrations to cancel right now."
             ),
             "action_label": "Browse events",
-            "action_url": "/browse/",
+            "action_url": reverse("events:browse"),
         }
 
     reply = "To cancel, go to My Events and use the Cancel registration button. Your active events are:"
@@ -1042,7 +1043,7 @@ def build_assistant_cancel_response(user):
     return {
         "reply": reply,
         "action_label": "Open My Events",
-        "action_url": "/my-events/",
+        "action_url": reverse("events:attendee_events"),
     }
 
 
@@ -1062,7 +1063,7 @@ def build_assistant_schedule_response(user):
         return {
             "reply": "You do not have a registered schedule yet.",
             "action_label": "Browse events",
-            "action_url": "/browse/",
+            "action_url": reverse("events:browse"),
         }
 
     reply = "Here is your current EventNow schedule:"
@@ -1084,7 +1085,7 @@ def build_assistant_schedule_response(user):
     return {
         "reply": reply,
         "action_label": "Open My Events",
-        "action_url": "/my-events/",
+        "action_url": reverse("events:attendee_events"),
     }
 
 
@@ -1094,7 +1095,7 @@ def build_assistant_registered_events_response(user):
         return {
             "reply": "You are not registered for any published events yet.",
             "action_label": "Browse events",
-            "action_url": "/browse/",
+            "action_url": reverse("events:browse"),
         }
 
     reply = "You are registered for:"
@@ -1111,7 +1112,7 @@ def build_assistant_registered_events_response(user):
     return {
         "reply": reply,
         "action_label": "Open My Events",
-        "action_url": "/my-events/",
+        "action_url": reverse("events:attendee_events"),
     }
 
 

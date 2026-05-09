@@ -1729,9 +1729,9 @@ class FullFlowSmokeTests(TestCase):
                 "password": "pass12345",
             },
         )
-        self.assertRedirects(response, "/admin/", fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("admin:index"), fetch_redirect_response=False)
 
-        response = self.client.get("/admin/")
+        response = self.client.get(reverse("admin:index"))
         self.assertEqual(response.status_code, 200)
 
 

@@ -16,12 +16,14 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 from accounts.views import landing_view
 
 urlpatterns = [
-    path('', landing_view, name='landing'),
-    path('accounts/', include('accounts.urls')),
-    path('', include('events.urls')),
-    path('admin/', admin.site.urls),
+    path("", RedirectView.as_view(pattern_name="landing", permanent=False)),
+    path("eventnow/", landing_view, name="landing"),
+    path("eventnow/accounts/", include("accounts.urls")),
+    path("eventnow/", include("events.urls")),
+    path("eventnow/admin/", admin.site.urls),
 ]

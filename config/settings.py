@@ -134,7 +134,7 @@ STATIC_URL = "/eventnow_static/"
 STATIC_ROOT = "/var/www/htdocs/eventnow_static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 AUTH_USER_MODEL = "accounts.User"
-LOGIN_URL = "/accounts/login/"
+LOGIN_URL = "/eventnow/accounts/login/"
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.4-mini")
