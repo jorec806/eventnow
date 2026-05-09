@@ -29,7 +29,15 @@ SECRET_KEY = "django-insecure-((-qbf&ms28k%!98_$)fb!8cr2tj%ovfbr*+!-&3h-hztmz06q
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "127.0.0.1",
+    "localhost",
+    "infs3202-3986ad7c.uqcloud.net",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://infs3202-3986ad7c.uqcloud.net",
+]
 
 
 # Application definition
@@ -41,7 +49,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # Nuestras apps
+    # Project apps
     "accounts",
     "events",
     "registrations",
@@ -122,7 +130,8 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = "static/"
+STATIC_URL = "/eventnow_static/"
+STATIC_ROOT = "/var/www/htdocs/eventnow_static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "/accounts/login/"

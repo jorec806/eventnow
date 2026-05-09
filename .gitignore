@@ -3,6 +3,9 @@ CLAUDE.md
 memory.md
 .claude/
 
+# Local tutorial reference files not needed for deployment
+docs/tutorials/applied_class_1_cleaned.md
+
 # Local design scratch files
 mockups/
 
