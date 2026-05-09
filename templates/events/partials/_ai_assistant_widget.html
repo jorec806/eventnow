@@ -68,17 +68,6 @@
               hx-swap="beforeend"
               hx-indicator="#aiAssistantSpinner"
               hx-on::after-request="this.reset(); document.getElementById('aiAssistantBody').scrollTop = document.getElementById('aiAssistantBody').scrollHeight;">
-          <input type="hidden" name="command" value="recommend">
-          <input type="hidden" name="message" value="Recommend sessions">
-          {% if event %}<input type="hidden" name="event_slug" value="{{ event.slug }}">{% endif %}
-          <button type="submit" class="btn btn-outline-primary btn-sm">Recommend sessions</button>
-        </form>
-
-        <form hx-post="{% url 'events:ai_assistant_message' %}"
-              hx-target="#aiAssistantMessages"
-              hx-swap="beforeend"
-              hx-indicator="#aiAssistantSpinner"
-              hx-on::after-request="this.reset(); document.getElementById('aiAssistantBody').scrollTop = document.getElementById('aiAssistantBody').scrollHeight;">
           <input type="hidden" name="command" value="register">
           <input type="hidden" name="message" value="Help me register">
           {% if event %}<input type="hidden" name="event_slug" value="{{ event.slug }}">{% endif %}
