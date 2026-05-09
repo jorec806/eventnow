@@ -26,8 +26,25 @@ EventNow supports three main user types:
 - **Attendee**: browses published events, registers for sessions, views a
   personal schedule, and cancels registrations.
 
-The project uses a local SQLite database for development and demonstration.
-The final deployed version is intended to run on UQCloud.
+The project uses SQLite for development, demonstration and the submitted
+UQCloud deployment.
+
+## Deployment
+
+The deployed EventNow application is available at:
+
+```text
+https://infs3202-3986ad7c.uqcloud.net/eventnow/
+```
+
+Useful deployed URLs:
+
+```text
+Landing page: https://infs3202-3986ad7c.uqcloud.net/eventnow/
+Browse events: https://infs3202-3986ad7c.uqcloud.net/eventnow/browse/
+Login: https://infs3202-3986ad7c.uqcloud.net/eventnow/accounts/login/
+Django Admin: https://infs3202-3986ad7c.uqcloud.net/eventnow/admin/
+```
 
 ## Implemented Features
 
@@ -156,23 +173,45 @@ The `.env` file must not be committed or submitted publicly.
 
 ## Demo Accounts
 
-Demo account details are provided in:
+These accounts are included in the submitted SQLite database and can be used
+for marking and manual testing.
 
-```text
-demo_accounts.md
-```
+### Admin
 
-Use Django Admin at:
+Use this account for Django Admin:
 
-```text
-http://127.0.0.1:8000/admin/
-```
+| Field | Value |
+|---|---|
+| URL | `https://infs3202-3986ad7c.uqcloud.net/eventnow/admin/` |
+| Username | `admin` |
+| Email | `admin@test.com` |
+| Password | `password123` |
+| Role | Superuser / staff |
 
-Use normal application login at:
+### Organizer
 
-```text
-http://127.0.0.1:8000/accounts/login/
-```
+Use this account to create, manage, publish and review events:
+
+| Field | Value |
+|---|---|
+| URL | `https://infs3202-3986ad7c.uqcloud.net/eventnow/accounts/login/` |
+| Username | `demo.organizer@eventnow.test` |
+| Email | `demo.organizer@eventnow.test` |
+| Password | `password123` |
+| Role | Organizer |
+
+### Attendees
+
+Use these accounts to browse events, register for sessions, view schedules and
+test the attendee AI assistant:
+
+| Username / Email | Password | Role |
+|---|---|---|
+| `demo.attendee1@eventnow.test` | `password123` | Attendee |
+| `demo.attendee2@eventnow.test` | `password123` | Attendee |
+| `demo.attendee3@eventnow.test` | `password123` | Attendee |
+| `demo.attendee4@eventnow.test` | `password123` | Attendee |
+| `demo.attendee5@eventnow.test` | `password123` | Attendee |
 
 ## Local Checks
 
@@ -185,17 +224,29 @@ python -B manage.py test
 git diff --check
 ```
 
-At the latest local checkpoint, the test suite contains 70 tests and passes.
+At the latest local checkpoint, the test suite passes.
 
 ## Database Notes
 
-For the local academic demonstration, the SQLite database includes demo users,
+For the academic demonstration, the SQLite database includes demo users,
 published demo events, tracks, sessions and registrations. The database is used
 to make manual marking and AI feature testing easier.
 
-For UQCloud deployment, the current plan is to deploy the project with the
-prepared SQLite database unless deployment requirements require a different
-database setup.
+The submitted database contains:
+
+- 7 official demo users.
+- 1 admin user.
+- 1 organizer user.
+- 5 attendee users.
+- 1 active organizer subscription.
+- 34 published demo events.
+- 102 demo tracks.
+- 408 demo sessions.
+- 9 demo registrations.
+- 27 selected demo registration sessions.
+
+All demo event titles start with `DEMO:` or `Demo:` so they are easy to
+identify in the database and UI.
 
 ## Assessment Mapping
 
@@ -214,11 +265,8 @@ The project addresses the main EventNow specification requirements:
 - Clear workflows, navigation and feedback.
 - GenAI advanced feature.
 
-The remaining assessment tasks before final submission are:
-
-- Deploy to UQCloud.
-- Add the deployed URL.
-- Finalize the feature declaration form.
+Before final submission, the completed feature declaration form should be
+included in the submitted zip file.
 
 ## AI Acknowledgment
 
@@ -241,7 +289,3 @@ database, such as published events, tracks, sessions, speakers, times,
 registration status and remaining capacity. The assistant does not directly
 perform registration or cancellation actions; users confirm those actions
 through normal EventNow forms.
-
-## Deployment URL
-
-To be added after UQCloud deployment.
