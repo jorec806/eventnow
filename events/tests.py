@@ -1,6 +1,7 @@
 from datetime import time
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -10,6 +11,92 @@ from django.urls import reverse
 from registrations.models import Registration, RegistrationSession
 
 from .models import Event, Session, Track
+
+
+class UQCloudPathTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.organizer = User.objects.create_user(
+            username="uq-path-organizer@example.com",
+            email="uq-path-organizer@example.com",
+            password="pass12345",
+            role="organizer",
+        )
+        self.attendee = User.objects.create_user(
+            username="uq-path-attendee@example.com",
+            email="uq-path-attendee@example.com",
+            password="pass12345",
+            role="attendee",
+        )
+        self.admin = User.objects.create_superuser(
+            username="uq-path-admin",
+            email="uq-path-admin@example.com",
+            password="pass12345",
+        )
+        self.event = Event.objects.create(
+            organizer=self.organizer,
+            title="UQCloud Path Event",
+            event_date="2027-07-01",
+            start_time="09:00",
+            end_time="17:00",
+            is_published=True,
+        )
+
+    def test_core_urls_are_served_under_eventnow_prefix(self):
+        self.assertEqual(reverse("landing"), "/eventnow/")
+        self.assertEqual(reverse("accounts:login"), "/eventnow/accounts/login/")
+        self.assertEqual(reverse("events:browse"), "/eventnow/browse/")
+        self.assertEqual(reverse("events:dashboard"), "/eventnow/events/")
+        self.assertEqual(reverse("admin:index"), "/eventnow/admin/")
+        self.assertEqual(settings.LOGIN_URL, "/eventnow/accounts/login/")
+
+    def test_root_redirects_to_eventnow_landing(self):
+        response = self.client.get("/")
+        self.assertRedirects(response, reverse("landing"), fetch_redirect_response=False)
+
+    def test_old_root_level_paths_are_not_exposed(self):
+        old_paths = [
+            "/accounts/login/",
+            "/browse/",
+            "/events/",
+            "/admin/",
+        ]
+
+        for path in old_paths:
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 404)
+
+    def test_public_templates_link_to_prefixed_paths(self):
+        response = self.client.get(reverse("events:browse"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("landing"))
+        self.assertContains(response, reverse("accounts:login"))
+        self.assertContains(response, reverse("events:public_event", args=[self.event.slug]))
+        self.assertNotContains(response, 'href="/accounts/login/"')
+        self.assertNotContains(response, 'href="/browse/"')
+        self.assertNotContains(response, 'href="/admin/"')
+
+    def test_authenticated_admin_links_use_prefixed_admin(self):
+        self.client.login(username="uq-path-admin", password="pass12345")
+
+        response = self.client.get(reverse("landing"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse("admin:index"))
+        self.assertNotContains(response, 'href="/admin/"')
+
+    def test_ai_widget_uses_prefixed_endpoint_and_no_recommend_quick_button(self):
+        self.client.login(username="uq-path-attendee@example.com", password="pass12345")
+
+        response = self.client.get(reverse("landing"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-ai-assistant')
+        self.assertContains(response, reverse("events:ai_assistant_message"))
+        self.assertContains(response, "What can you do?")
+        self.assertContains(response, "Help me register")
+        self.assertNotContains(response, "Recommend sessions")
 
 
 class EventCrudTests(TestCase):
@@ -617,7 +704,9 @@ class PublicRegistrationTests(TestCase):
         response = self.client.get(reverse("events:browse"))
         self.assertContains(response, 'data-ai-assistant')
         self.assertContains(response, "EventNow AI Assistant")
-        self.assertContains(response, "Recommend sessions")
+        self.assertContains(response, "What can you do?")
+        self.assertContains(response, "Help me register")
+        self.assertNotContains(response, "Recommend sessions")
         self.assertContains(response, 'hx-post="' + reverse("events:ai_assistant_message") + '"')
         self.assertContains(response, 'hx-target="#aiAssistantMessages"')
         self.assertContains(response, 'hx-swap="beforeend"')
