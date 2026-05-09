@@ -138,7 +138,7 @@ usable and falls back to deterministic EventNow guidance.
 - HTMX for partial AI assistant updates
 - OpenAI API for the optional GenAI feature
 
-## Local Setup
+## Local Development
 
 Create and activate a virtual environment, then install dependencies:
 
@@ -160,16 +160,9 @@ Open:
 http://127.0.0.1:8000/
 ```
 
-## Optional AI Setup
-
-Create a `.env` file in the same directory as `manage.py`:
-
-```env
-OPENAI_API_KEY=your-api-key-here
-OPENAI_MODEL=gpt-5.4-mini
-```
-
-The `.env` file must not be committed or submitted publicly.
+The `.env` file is used only for local or server-side secrets such as the
+OpenAI API key. It is intentionally excluded from the repository and from the
+submitted zip file.
 
 ## Demo Accounts
 

@@ -1,8 +1,6 @@
 /* ============================================================
    EventNow — Design Tokens & Bootstrap Overrides
    All pages load this file after Bootstrap.
-   NEVER hardcode colors or values in templates —
-   always use these variables or the classes defined here.
    ============================================================ */
 
 /* ------------------------------------------------------------
