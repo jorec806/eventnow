@@ -5,12 +5,17 @@ from django.db.models import Count, Max, Prefetch, Q
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.decorators import attendee_required, organizer_required
 from registrations.forms import RegistrationForm
 from registrations.models import Registration, RegistrationSession
 
-from .ai import get_ai_event_recommendation, get_ai_message_intent, get_ai_session_recommendation
+from .ai import (
+    get_ai_event_recommendation,
+    get_ai_message_intent,
+    get_ai_session_recommendation,
+)
 from .forms import EventForm, SessionForm, TrackForm
 from .models import Event, Session, Track, minutes_to_time, time_to_minutes
 
@@ -20,6 +25,13 @@ AI_CHAT_WELCOME_MESSAGE = (
     "from your interests, and guide you to registration or cancellation pages. "
     "You always confirm registrations and cancellations yourself."
 )
+
+
+def help_view(request):
+    return render(
+        request,
+        "events/help.html",
+    )
 
 
 def get_event_publish_blockers(event):
@@ -36,7 +48,9 @@ def get_event_publish_blockers(event):
         try:
             session.full_clean()
         except ValidationError:
-            blockers.append(f"Fix the schedule for '{session.title}' before publishing.")
+            blockers.append(
+                f"Fix the schedule for '{session.title}' before publishing."
+            )
 
     return blockers
 
@@ -58,7 +72,7 @@ def event_create_view(request):
         event = form.save(commit=False)
         event.organizer = request.user
         event.save()
-        messages.success(request, "Event created successfully.")
+        messages.success(request, "Your event has been created.")
         return redirect("events:dashboard")
 
     return render(
@@ -175,7 +189,9 @@ def build_schedule_rows(tracks):
     if not scheduled_sessions:
         return []
 
-    first_slot = min(time_to_minutes(session.start_time) for session in scheduled_sessions)
+    first_slot = min(
+        time_to_minutes(session.start_time) for session in scheduled_sessions
+    )
     last_slot = max(time_to_minutes(session.end_time) for session in scheduled_sessions)
 
     rows = []
@@ -404,6 +420,9 @@ def browse_view(request):
             | Q(tracks__sessions__speaker_name__icontains=search_query)
         ).distinct()
 
+    events = events.filter(event_date__gte=timezone.localdate())
+    event_count = events.count()
+
     if request.user.is_authenticated and request.user.role == "attendee":
         registered_event_ids = Registration.objects.filter(
             attendee=request.user,
@@ -417,6 +436,7 @@ def browse_view(request):
             "events": events.order_by("event_date", "start_time"),
             "registered_event_ids": registered_event_ids,
             "search_query": search_query,
+            "event_count": event_count,
         },
     )
 
@@ -605,7 +625,9 @@ def get_assistant_published_event_candidates(message, user=None):
 
     return list(
         events.distinct()
-        .prefetch_related(Prefetch("tracks", queryset=track_query, to_attr="prefetched_tracks"))
+        .prefetch_related(
+            Prefetch("tracks", queryset=track_query, to_attr="prefetched_tracks")
+        )
         .order_by("event_date", "start_time")[:6]
     )
 
@@ -627,7 +649,9 @@ def get_assistant_published_events_for_ai(user=None):
 
     return list(
         events.distinct()
-        .prefetch_related(Prefetch("tracks", queryset=track_query, to_attr="prefetched_tracks"))
+        .prefetch_related(
+            Prefetch("tracks", queryset=track_query, to_attr="prefetched_tracks")
+        )
         .order_by("event_date", "start_time")[:40]
     )
 
@@ -827,7 +851,11 @@ def get_fallback_assistant_intent(message, event):
     if "help" in text or "capabilities" in text or "what can you do" in text:
         return {"intent": "out_of_scope", "preferences": ""}
 
-    if "event" in text and "session" not in text and is_assistant_recommendation_request(text):
+    if (
+        "event" in text
+        and "session" not in text
+        and is_assistant_recommendation_request(text)
+    ):
         if not has_assistant_recommendation_preferences(message):
             return {"intent": "ask_preferences", "preferences": ""}
         return {"intent": "recommend_events", "preferences": message}
@@ -1183,7 +1211,9 @@ def public_event_view(request, slug):
         end_time__isnull=False,
     )
     tracks = event.tracks.prefetch_related(
-        Prefetch("sessions", queryset=scheduled_session_query, to_attr="scheduled_sessions")
+        Prefetch(
+            "sessions", queryset=scheduled_session_query, to_attr="scheduled_sessions"
+        )
     )
 
     if request.user.is_authenticated and request.user.role == "attendee":
@@ -1247,7 +1277,10 @@ def event_register_view(request, slug):
         attendee=request.user,
     ).first()
 
-    if existing_registration and existing_registration.status == Registration.STATUS_CONFIRMED:
+    if (
+        existing_registration
+        and existing_registration.status == Registration.STATUS_CONFIRMED
+    ):
         messages.info(request, "You are already registered for this event.")
         return redirect("events:public_event", slug=event.slug)
 

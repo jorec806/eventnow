@@ -4,30 +4,25 @@
 {% block body %}
 <div class="public-page-shell">
 
-<!-- Public navbar -->
-<nav class="navbar navbar-eventnow navbar-expand-lg fixed-top px-4" aria-label="Main navigation">
-  <div class="container-fluid">
+  <!-- Public navbar -->
+  <nav class="navbar navbar-eventnow navbar-expand-lg fixed-top px-4" aria-label="Main navigation">
+    <div class="container-fluid">
 
-    <!-- Brand -->
-    <a class="navbar-brand fw-black text-primary fs-5" href="{% url 'landing' %}">EventNow</a>
+      <!-- Brand -->
+      <a class="navbar-brand fw-black text-primary fs-5" href="{% url 'landing' %}">EventNowxxx</a>
 
-    <!-- Mobile toggle -->
-    <button class="navbar-toggler" type="button"
-            data-bs-toggle="offcanvas"
-            data-bs-target="#publicMobileNav"
-            aria-controls="publicMobileNav"
-            aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
+      <!-- Mobile toggle -->
+      <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#publicMobileNav"
+        aria-controls="publicMobileNav" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
 
-    <!-- Desktop nav links -->
-    <div class="d-none d-lg-flex ms-auto">
-      {% if user.is_authenticated %}
+      <!-- Desktop nav links -->
+      <div class="d-none d-lg-flex ms-auto">
+        {% if user.is_authenticated %}
         <div class="dropdown">
-          <button class="btn btn-outline-primary btn-sm dropdown-toggle d-flex align-items-center gap-2"
-                  type="button"
-                  data-bs-toggle="dropdown"
-                  aria-expanded="false">
+          <button class="btn btn-outline-primary btn-sm dropdown-toggle d-flex align-items-center gap-2" type="button"
+            data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person-circle" aria-hidden="true"></i>
             <span>{{ user.get_full_name|default:user.email }}</span>
           </button>
@@ -35,26 +30,30 @@
             <li>
               <span class="dropdown-header">{{ user.email }}</span>
             </li>
-            <li><hr class="dropdown-divider"></li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
             <li>
               {% if user.is_staff %}
-                <a class="dropdown-item" href="{% url 'admin:index' %}">
-                  <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
-                  Admin
-                </a>
+              <a class="dropdown-item" href="{% url 'admin:index' %}">
+                <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+                Admin
+              </a>
               {% elif user.role == "organizer" %}
-                <a class="dropdown-item" href="{% url 'events:dashboard' %}">
-                  <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
-                  Manage Events
-                </a>
+              <a class="dropdown-item" href="{% url 'events:dashboard' %}">
+                <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
+                Manage Events
+              </a>
               {% else %}
-                <a class="dropdown-item" href="{% url 'events:attendee_events' %}">
-                  <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>
-                  My Events
-                </a>
+              <a class="dropdown-item" href="{% url 'events:attendee_events' %}">
+                <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>
+                My Events
+              </a>
               {% endif %}
             </li>
-            <li><hr class="dropdown-divider"></li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
             <li>
               <form method="post" action="{% url 'accounts:logout' %}">
                 {% csrf_token %}
@@ -66,24 +65,26 @@
             </li>
           </ul>
         </div>
-      {% else %}
+        {% else %}
         <div class="d-flex align-items-center gap-2">
           <a class="btn btn-outline-primary btn-sm px-4" href="{% url 'accounts:login' %}">Log in</a>
-          <a class="btn btn-primary btn-sm px-4" href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}">Create Event</a>
+          <a class="btn btn-primary btn-sm px-4"
+            href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}">Create Event</a>
         </div>
-      {% endif %}
+        {% endif %}
+      </div>
+
     </div>
+  </nav>
 
-  </div>
-</nav>
-
-<div class="offcanvas offcanvas-end eventnow-mobile-menu" tabindex="-1" id="publicMobileNav" aria-labelledby="publicMobileNavLabel">
-  <div class="offcanvas-header">
-    <h2 class="offcanvas-title h5 fw-black text-primary" id="publicMobileNavLabel">EventNow</h2>
-    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-  </div>
-  <div class="offcanvas-body">
-    {% if user.is_authenticated %}
+  <div class="offcanvas offcanvas-end eventnow-mobile-menu" tabindex="-1" id="publicMobileNav"
+    aria-labelledby="publicMobileNavLabel">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5 fw-black text-primary" id="publicMobileNavLabel">EventNow</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+      {% if user.is_authenticated %}
       <div class="mb-4">
         <p class="label-upper mb-2">Signed in as</p>
         <p class="fw-bold mb-1">{{ user.get_full_name|default:user.email }}</p>
@@ -91,20 +92,20 @@
       </div>
       <div class="d-grid gap-2">
         {% if user.is_staff %}
-          <a class="btn btn-outline-primary text-start" href="{% url 'admin:index' %}">
-            <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
-            Admin
-          </a>
+        <a class="btn btn-outline-primary text-start" href="{% url 'admin:index' %}">
+          <i class="bi bi-shield-lock me-2" aria-hidden="true"></i>
+          Admin
+        </a>
         {% elif user.role == "organizer" %}
-          <a class="btn btn-outline-primary text-start" href="{% url 'events:dashboard' %}">
-            <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
-            Manage Events
-          </a>
+        <a class="btn btn-outline-primary text-start" href="{% url 'events:dashboard' %}">
+          <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
+          Manage Events
+        </a>
         {% else %}
-          <a class="btn btn-outline-primary text-start" href="{% url 'events:attendee_events' %}">
-            <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>
-            My Events
-          </a>
+        <a class="btn btn-outline-primary text-start" href="{% url 'events:attendee_events' %}">
+          <i class="bi bi-calendar-check me-2" aria-hidden="true"></i>
+          My Events
+        </a>
         {% endif %}
         <form method="post" action="{% url 'accounts:logout' %}">
           {% csrf_token %}
@@ -114,54 +115,55 @@
           </button>
         </form>
       </div>
-    {% else %}
+      {% else %}
       <div class="d-grid gap-3">
         <a class="btn btn-outline-primary" href="{% url 'accounts:login' %}">Log in</a>
-        <a class="btn btn-primary" href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}">Create Event</a>
+        <a class="btn btn-primary" href="{% url 'accounts:login' %}?next={% url 'events:event_create' %}">Create
+          Event</a>
       </div>
-    {% endif %}
+      {% endif %}
+    </div>
   </div>
-</div>
 
-{% if messages %}
+  {% if messages %}
   <div class="message-stack" aria-live="polite" aria-atomic="true">
     {% for message in messages %}
-      <div class="alert alert-eventnow-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
+    <div class="alert alert-eventnow-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
     {% endfor %}
   </div>
-{% endif %}
+  {% endif %}
 
-<!-- Page content pushed below fixed navbar -->
-<main class="public-main">
-  {% block content %}{% endblock %}
-</main>
+  <!-- Page content pushed below fixed navbar -->
+  <main class="public-main">
+    {% block content %}{% endblock %}
+  </main>
 
-<!-- Public footer -->
-<footer class="public-footer py-5" style="background: #1e1e2e;">
-  <div class="container text-center">
-    <p class="fw-bold text-white mb-2">EventNow</p>
-    <p class="mb-0" style="color: #9ca3af; font-size: 0.875rem;">
-      &copy; 2026 EventNow &nbsp;·&nbsp;
-      <span style="color: #9ca3af;">Privacy Policy</span>
-      &nbsp;·&nbsp;
-      <span style="color: #9ca3af;">Terms of Service</span>
-    </p>
-  </div>
-</footer>
+  <!-- Public footer -->
+  <footer class="public-footer py-5" style="background: #1e1e2e;">
+    <div class="container text-center">
+      <p class="fw-bold text-white mb-2">EventNow</p>
+      <p class="mb-0" style="color: #9ca3af; font-size: 0.875rem;">
+        &copy; 2026 EventNow &nbsp;·&nbsp;
+        <span style="color: #9ca3af;">Privacy Policy</span>
+        &nbsp;·&nbsp;
+        <span style="color: #9ca3af;">Terms of Service</span>
+      </p>
+    </div>
+  </footer>
 
-{% if user.is_authenticated and user.role == "attendee" %}
+  {% if user.is_authenticated and user.role == "attendee" %}
   {% include "events/partials/_ai_assistant_widget.html" %}
-{% endif %}
+  {% endif %}
 
 </div>
 {% endblock %}
 
 {% block extra_js %}
-  {{ block.super }}
-  {% if user.is_authenticated and user.role == "attendee" %}
-    <script src="{% static 'js/ai_assistant.js' %}"></script>
-  {% endif %}
+{{ block.super }}
+{% if user.is_authenticated and user.role == "attendee" %}
+<script src="{% static 'js/ai_assistant.js' %}"></script>
+{% endif %}
 {% endblock %}

@@ -6,10 +6,13 @@ app_name = "events"
 
 urlpatterns = [
     path("events/", views.dashboard_view, name="dashboard"),
+    ##new
+    path("help/", views.help_view, name="help"),
+    ##
     path("events/create/", views.event_create_view, name="event_create"),
     path("events/<int:pk>/edit/", views.event_edit_view, name="event_edit"),
     path("events/<int:pk>/publish/", views.event_publish_view, name="event_publish"),
-    path("events/<int:pk>/delete/", views.event_delete_view, name="event_delete"),
+    path("events/<int:pk>/delete/", view=views.event_delete_view, name="event_delete"),
     path("events/<int:pk>/manage/", views.event_manage_view, name="event_manage"),
     path("events/<int:pk>/schedule/", views.event_schedule_view, name="event_schedule"),
     path(
@@ -17,7 +20,9 @@ urlpatterns = [
         views.event_registrations_view,
         name="event_registrations",
     ),
-    path("events/<int:pk>/tracks/create/", views.track_create_view, name="track_create"),
+    path(
+        "events/<int:pk>/tracks/create/", views.track_create_view, name="track_create"
+    ),
     path(
         "events/<int:event_pk>/tracks/<int:track_pk>/edit/",
         views.track_edit_view,
@@ -60,6 +65,8 @@ urlpatterns = [
         views.cancel_registration_view,
         name="cancel_registration",
     ),
-    path("events/<slug:slug>/register/", views.event_register_view, name="event_register"),
+    path(
+        "events/<slug:slug>/register/", views.event_register_view, name="event_register"
+    ),
     path("events/<slug:slug>/", views.public_event_view, name="public_event"),
 ]

@@ -13,29 +13,29 @@ from registrations.models import Registration, RegistrationSession
 from .models import Event, Session, Track
 
 
-class UQCloudPathTests(TestCase):
+class ServerPathTests(TestCase):
     def setUp(self):
         User = get_user_model()
         self.organizer = User.objects.create_user(
-            username="uq-path-organizer@example.com",
-            email="uq-path-organizer@example.com",
+            username="server-path-organizer@example.com",
+            email="server-path-organizer@example.com",
             password="pass12345",
             role="organizer",
         )
         self.attendee = User.objects.create_user(
-            username="uq-path-attendee@example.com",
-            email="uq-path-attendee@example.com",
+            username="server-path-attendee@example.com",
+            email="server-path-attendee@example.com",
             password="pass12345",
             role="attendee",
         )
         self.admin = User.objects.create_superuser(
-            username="uq-path-admin",
-            email="uq-path-admin@example.com",
+            username="server-path-admin",
+            email="server-path-admin@example.com",
             password="pass12345",
         )
         self.event = Event.objects.create(
             organizer=self.organizer,
-            title="UQCloud Path Event",
+            title="Server Path Event",
             event_date="2027-07-01",
             start_time="09:00",
             end_time="17:00",
@@ -78,7 +78,7 @@ class UQCloudPathTests(TestCase):
         self.assertNotContains(response, 'href="/admin/"')
 
     def test_authenticated_admin_links_use_prefixed_admin(self):
-        self.client.login(username="uq-path-admin", password="pass12345")
+        self.client.login(username="server-path-admin", password="pass12345")
 
         response = self.client.get(reverse("landing"))
 
@@ -87,7 +87,7 @@ class UQCloudPathTests(TestCase):
         self.assertNotContains(response, 'href="/admin/"')
 
     def test_ai_widget_uses_prefixed_endpoint_and_no_recommend_quick_button(self):
-        self.client.login(username="uq-path-attendee@example.com", password="pass12345")
+        self.client.login(username="server-path-attendee@example.com", password="pass12345")
 
         response = self.client.get(reverse("landing"))
 
@@ -137,7 +137,7 @@ class EventCrudTests(TestCase):
                 "event_date": "2026-06-01",
                 "start_time": "08:00",
                 "end_time": "17:00",
-                "location": "UQ",
+                "location": "Brisbane",
             },
         )
 
@@ -616,7 +616,7 @@ class PublicRegistrationTests(TestCase):
             title="Robotics Expo",
             description="Autonomous systems and engineering demos.",
             event_date="2026-11-08",
-            location="UQ Robotics Lab",
+            location="Brisbane Robotics Lab",
             is_published=True,
         )
         robotics_track = Track.objects.create(event=robotics_event, name="Hardware Lab", order=1)
@@ -895,7 +895,7 @@ class PublicRegistrationTests(TestCase):
             title="Robotics Expo",
             description="Robotics, autonomous systems and engineering demos.",
             event_date="2026-11-08",
-            location="UQ Robotics Lab",
+            location="Brisbane Robotics Lab",
             is_published=True,
         )
         Event.objects.create(
@@ -903,7 +903,7 @@ class PublicRegistrationTests(TestCase):
             title="Hidden Robotics Draft",
             description="This draft should not be recommended.",
             event_date="2026-11-09",
-            location="UQ",
+            location="Brisbane",
             is_published=False,
         )
 
@@ -933,7 +933,7 @@ class PublicRegistrationTests(TestCase):
             title="Robotics Expo",
             description="Robotics and engineering demos.",
             event_date="2026-11-08",
-            location="UQ Robotics Lab",
+            location="Brisbane Robotics Lab",
             is_published=True,
         )
 
@@ -1065,7 +1065,7 @@ class PublicRegistrationTests(TestCase):
             title="Linux Practice Day",
             description="Linux servers, command line and deployment practice.",
             event_date="2026-11-10",
-            location="UQ ITEE",
+            location="Brisbane Tech Hub",
             is_published=True,
         )
 
@@ -1134,7 +1134,7 @@ class PublicRegistrationTests(TestCase):
             title="Linux Practice Day",
             description="Linux servers, command line and deployment practice.",
             event_date="2026-11-10",
-            location="UQ ITEE",
+            location="Brisbane Tech Hub",
             is_published=True,
         )
 
@@ -1194,7 +1194,7 @@ class PublicRegistrationTests(TestCase):
             title="Linux Practice Day",
             description="Linux servers, command line and deployment practice.",
             event_date="2026-11-10",
-            location="UQ ITEE",
+            location="Brisbane Tech Hub",
             is_published=True,
         )
 
@@ -1243,7 +1243,7 @@ class PublicRegistrationTests(TestCase):
             title="Linux Practice Day",
             description="Linux servers, command line and deployment practice.",
             event_date="2026-11-10",
-            location="UQ ITEE",
+            location="Brisbane Tech Hub",
             is_published=True,
         )
 
@@ -1648,7 +1648,7 @@ class FullFlowSmokeTests(TestCase):
                 "event_date": "2027-05-01",
                 "start_time": "08:00",
                 "end_time": "17:00",
-                "location": "UQ Brisbane",
+                "location": "Brisbane Innovation Hub",
             },
         )
         self.assertRedirects(response, reverse("events:dashboard"))

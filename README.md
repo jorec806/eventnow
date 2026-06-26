@@ -1,19 +1,15 @@
 # EventNow
 
-EventNow is a Django web application built for the INFS3202/7202 Web
-Information Systems final web project at the University of Queensland.
+EventNow is a Django web application for managing one-day conferences, meetups
+and professional events.
 
-The chosen project option is **EventNow**, a SaaS-style event management
-platform for one-day conferences, meetups and professional events. The
-application allows organisers to create and publish events, arrange tracks and
-sessions, and review registrations. Attendees can browse public events,
+The application allows organisers to create and publish events, arrange tracks
+and sessions, and review registrations. Attendees can browse public events,
 register for sessions, view their selected schedule, and cancel registrations.
 
-The implementation uses a straightforward Django structure: models, forms,
-views, templates, Bootstrap, Django authentication, server-side validation,
-Django messages, role checks, and simple CRUD workflows. The goal is not to
-over-engineer the system, but to provide a clear and defendable academic
-implementation of the specification.
+The implementation focuses on a clear, maintainable Django structure: models,
+forms, views, templates, Bootstrap, authentication, server-side validation,
+Django messages, role checks, and simple CRUD workflows.
 
 ## Project Scope
 
@@ -26,25 +22,58 @@ EventNow supports three main user types:
 - **Attendee**: browses published events, registers for sessions, views a
   personal schedule, and cancels registrations.
 
-The project uses SQLite for development, demonstration and the submitted
-UQCloud deployment.
+The project uses SQLite by default so it can run locally or on a small private
+server without external database setup.
 
-## Deployment
+## Deployment Configuration
 
-The deployed EventNow application is available at:
+EventNow was built to run under a configurable URL prefix, which is useful when
+the app is mounted on a private server path such as `/eventnow/` instead of at
+the domain root. The server-specific values are controlled through `.env`.
 
-```text
-https://infs3202-3986ad7c.uqcloud.net/eventnow/
-```
-
-Useful deployed URLs:
+For local development or a different server/cloud, update the following values:
 
 ```text
-Landing page: https://infs3202-3986ad7c.uqcloud.net/eventnow/
-Browse events: https://infs3202-3986ad7c.uqcloud.net/eventnow/browse/
-Login: https://infs3202-3986ad7c.uqcloud.net/eventnow/accounts/login/
-Django Admin: https://infs3202-3986ad7c.uqcloud.net/eventnow/admin/
+DEBUG=False
+SECRET_KEY=<generate-a-new-secret>
+ALLOWED_HOSTS=example.com
+CSRF_TRUSTED_ORIGINS=https://example.com
+APP_BASE_PATH=eventnow
+STATIC_URL=/eventnow_static/
+STATIC_ROOT=/var/www/htdocs/eventnow_static/
+SECURE_SSL_REDIRECT=True
+SESSION_COOKIE_SECURE=True
+CSRF_COOKIE_SECURE=True
+SECURE_HSTS_SECONDS=31536000
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-5.4-mini
 ```
+
+If the app should run at the domain root, leave `APP_BASE_PATH` empty and use a
+normal static URL:
+
+```text
+APP_BASE_PATH=
+STATIC_URL=/static/
+```
+
+Typical server setup:
+
+```bash
+cd eventnow
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py collectstatic
+```
+
+Point the WSGI entrypoint at `config.wsgi.application`, set the working
+directory to the folder containing `manage.py`, and configure the web server to
+serve `STATIC_URL` from `STATIC_ROOT`.
+
+The AI assistant is optional. If `OPENAI_API_KEY` is not set, EventNow falls
+back to deterministic in-app guidance.
 
 ## Implemented Features
 
@@ -161,50 +190,41 @@ http://127.0.0.1:8000/
 ```
 
 The `.env` file is used only for local or server-side secrets such as the
-OpenAI API key. It is intentionally excluded from the repository and from the
-submitted zip file.
+OpenAI API key. It is intentionally excluded from the repository.
+
+Example local `.env`:
+
+```text
+DEBUG=True
+SECRET_KEY=django-insecure-local-dev-key-change-me
+ALLOWED_HOSTS=127.0.0.1,localhost
+CSRF_TRUSTED_ORIGINS=
+APP_BASE_PATH=eventnow
+STATIC_URL=/eventnow_static/
+STATIC_ROOT=
+SECURE_SSL_REDIRECT=False
+SESSION_COOKIE_SECURE=False
+CSRF_COOKIE_SECURE=False
+SECURE_HSTS_SECONDS=0
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-5.4-mini
+```
+
+Before making the repository public, rotate any local API keys, keep `.env` and
+`db.sqlite3` out of git, and avoid publishing real admin credentials.
 
 ## Demo Accounts
 
-These accounts are included in the submitted SQLite database and can be used
-for marking and manual testing.
+For a public portfolio deployment, create fresh demo users in the deployed
+database instead of publishing reusable credentials in this repository.
 
-### Admin
+Useful roles to create:
 
-Use this account for Django Admin:
-
-| Field | Value |
+| Role | Purpose |
 |---|---|
-| URL | `https://infs3202-3986ad7c.uqcloud.net/eventnow/admin/` |
-| Username | `admin` |
-| Email | `admin@test.com` |
-| Password | `password123` |
-| Role | Superuser / staff |
-
-### Organizer
-
-Use this account to create, manage, publish and review events:
-
-| Field | Value |
-|---|---|
-| URL | `https://infs3202-3986ad7c.uqcloud.net/eventnow/accounts/login/` |
-| Username | `demo.organizer@eventnow.test` |
-| Email | `demo.organizer@eventnow.test` |
-| Password | `password123` |
-| Role | Organizer |
-
-### Attendees
-
-Use these accounts to browse events, register for sessions, view schedules and
-test the attendee AI assistant:
-
-| Username / Email | Password | Role |
-|---|---|---|
-| `demo.attendee1@eventnow.test` | `password123` | Attendee |
-| `demo.attendee2@eventnow.test` | `password123` | Attendee |
-| `demo.attendee3@eventnow.test` | `password123` | Attendee |
-| `demo.attendee4@eventnow.test` | `password123` | Attendee |
-| `demo.attendee5@eventnow.test` | `password123` | Attendee |
+| Admin / staff | Review models and records through Django Admin |
+| Organizer | Create, publish and manage sample events |
+| Attendee | Browse public events, register for sessions and test the AI assistant |
 
 ## Local Checks
 
@@ -221,29 +241,24 @@ At the latest local checkpoint, the test suite passes.
 
 ## Database Notes
 
-For the academic demonstration, the SQLite database includes demo users,
-published demo events, tracks, sessions and registrations. The database is used
-to make manual marking and AI feature testing easier.
+The repository does not require a committed SQLite database. For a fresh local
+or server install, run migrations and create your own admin/demo users:
 
-The submitted database contains:
+```bash
+python manage.py migrate
+python manage.py createsuperuser
+```
 
-- 7 official demo users.
-- 1 admin user.
-- 1 organizer user.
-- 5 attendee users.
-- 1 active organizer subscription.
-- 34 published demo events.
-- 102 demo tracks.
-- 408 demo sessions.
-- 9 demo registrations.
-- 27 selected demo registration sessions.
+For portfolio demos, it is useful to create one organizer account, a few
+attendee accounts, and several published events with tracks and sessions.
 
 All demo event titles start with `DEMO:` or `Demo:` so they are easy to
 identify in the database and UI.
 
-## Assessment Mapping
+## Project Highlights
 
-The project addresses the main EventNow specification requirements:
+The project covers the main workflows expected from a small event-management
+platform:
 
 - Landing page and authentication.
 - Role-based authorization.
@@ -257,9 +272,6 @@ The project addresses the main EventNow specification requirements:
 - Responsive and accessible UI.
 - Clear workflows, navigation and feedback.
 - GenAI advanced feature.
-
-Before final submission, the completed feature declaration form should be
-included in the submitted zip file.
 
 ## AI Acknowledgment
 

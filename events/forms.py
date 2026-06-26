@@ -93,7 +93,10 @@ class EventForm(forms.ModelForm):
             and end_time
             and time_to_minutes(end_time) <= time_to_minutes(start_time)
         ):
-            self.add_error("end_time", "End time must be after start time.")
+            self.add_error(
+                "end_time",
+                "Session end time must be later than the start time.",
+            )
 
         return cleaned_data
 

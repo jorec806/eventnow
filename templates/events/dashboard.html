@@ -21,95 +21,94 @@
   </section>
 
   {% if events %}
-    <section class="container pb-5" style="max-width: 1040px;">
-      <div class="row g-4">
-        {% for event in events %}
-          <div class="col-md-6 col-xl-4">
-            <article class="card h-100 overflow-hidden">
-              <div class="event-cover position-relative">
-                {% if event.is_published %}
-                  <span class="position-absolute top-0 end-0 m-3 badge-success-soft">Published</span>
-                {% else %}
-                  <span class="position-absolute top-0 end-0 m-3 badge-muted-soft">Draft</span>
-                {% endif %}
-              </div>
-              <div class="card-body p-4">
-                <h2 class="h5 mb-3">{{ event.title }}</h2>
-                <p class="text-muted-custom mb-2">
-                  <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
-                  {{ event.event_date }}
-                </p>
-                <p class="text-muted-custom mb-2">
-                  <i class="bi bi-clock me-1" aria-hidden="true"></i>
-                  {{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}
-                </p>
-                {% if event.location %}
-                  <p class="text-muted-custom mb-3">
-                    <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>
-                    {{ event.location }}
-                  </p>
-                {% endif %}
-                <div class="d-flex flex-wrap gap-2">
-                  <span class="badge-primary-soft">{{ event.track_count }} tracks</span>
-                  <span class="badge-primary-soft">{{ event.session_count }} sessions</span>
-                </div>
-              </div>
-              <div class="card-footer bg-white border-top p-3">
-                <div class="d-flex gap-2">
-                  <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-primary btn-sm flex-fill">
-                    Manage
-                  </a>
-                  <button type="button"
-                          class="btn btn-outline-danger btn-sm flex-fill"
-                          data-bs-toggle="modal"
-                          data-bs-target="#deleteEventModal{{ event.pk }}">
-                    Delete
-                  </button>
-                </div>
-              </div>
-            </article>
+  <section class="container pb-5" style="max-width: 1040px;">
+    <div class="row g-4">
+      {% for event in events %}
+      <div class="col-md-6 col-xl-4">
+        <article class="card h-100 overflow-hidden">
+          <div class="event-cover position-relative">
+            {% if event.is_published %}
+            <span class="position-absolute top-0 end-0 m-3 badge-success-soft">Published: Yes</span>
+            {% else %}
+            <span class="position-absolute top-0 end-0 m-3 badge-success-soft">Published: No</span>
+            <!-- <span class="position-absolute top-0 end-0 m-3 badge-muted-soft">Draft</span> -->
+            {% endif %}
+          </div>
+          <div class="card-body p-4">
+            <h2 class="h5 mb-3">{{ event.title }}</h2>
+            <p class="text-muted-custom mb-2">
+              <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
+              {{ event.event_date }}
+            </p>
+            <p class="text-muted-custom mb-2">
+              <i class="bi bi-clock me-1" aria-hidden="true"></i>
+              {{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}
+            </p>
+            {% if event.location %}
+            <p class="text-muted-custom mb-3">
+              <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>
+              {{ event.location }}
+            </p>
+            {% endif %}
+            <div class="d-flex flex-wrap gap-2">
+              <span class="badge-primary-soft">{{ event.track_count }} tracks</span>
+              <span class="badge-primary-soft">{{ event.session_count }} sessions</span>
+            </div>
+          </div>
+          <div class="card-footer bg-white border-top p-3">
+            <div class="d-flex gap-2">
+              <a href="{% url 'events:event_manage' event.pk %}" class="btn btn-primary btn-sm flex-fill">
+                Manage
+              </a>
+              <button type="button" class="btn btn-outline-danger btn-sm flex-fill" data-bs-toggle="modal"
+                data-bs-target="#deleteEventModal{{ event.pk }}">
+                Remove
+              </button>
+            </div>
+          </div>
+        </article>
 
-            <div class="modal fade" id="deleteEventModal{{ event.pk }}" tabindex="-1"
-                 aria-labelledby="deleteEventModalLabel{{ event.pk }}" aria-hidden="true">
-              <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content card p-4">
-                  <div class="modal-header border-0 pb-0">
-                    <h2 class="modal-title fs-5" id="deleteEventModalLabel{{ event.pk }}">Delete event?</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                  </div>
-                  <div class="modal-body">
-                    <p class="text-muted-custom mb-0">
-                      This will delete <strong>{{ event.title }}</strong>. This action cannot be undone.
-                    </p>
-                  </div>
-                  <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
-                    <form method="post" action="{% url 'events:event_delete' event.pk %}">
-                      {% csrf_token %}
-                      <button type="submit" class="btn btn-danger">Delete event</button>
-                    </form>
-                  </div>
-                </div>
+        <div class="modal fade" id="deleteEventModal{{ event.pk }}" tabindex="-1"
+          aria-labelledby="deleteEventModalLabel{{ event.pk }}" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content card p-4">
+              <div class="modal-header border-0 pb-0">
+                <h2 class="modal-title fs-5" id="deleteEventModalLabel{{ event.pk }}">Delete event?</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <p class="text-muted-custom mb-0">
+                  This will delete <strong>{{ event.title }}</strong>. This action cannot be undone.
+                </p>
+              </div>
+              <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'events:event_delete' event.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger">Confirm delete</button>
+                </form>
               </div>
             </div>
           </div>
-        {% endfor %}
+        </div>
       </div>
-    </section>
+      {% endfor %}
+    </div>
+  </section>
   {% else %}
-    <section class="container pb-5" style="max-width: 1040px;">
-      <div class="card p-5 text-center">
-        <i class="bi bi-calendar-plus text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
-        <h2 class="h4 mb-2">No events yet</h2>
-        <p class="text-muted-custom mb-4">
-          Create your first event to start adding tracks, sessions and registrations.
-        </p>
-        <a href="{% url 'events:event_create' %}" class="btn btn-primary align-self-center">
-          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-          Create New Event
-        </a>
-      </div>
-    </section>
+  <section class="container pb-5" style="max-width: 1040px;">
+    <div class="card p-5 text-center">
+      <i class="bi bi-calendar-plus text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
+      <h2 class="h4 mb-2">No events yet</h2>
+      <p class="text-muted-custom mb-4">
+        Create your first event to start adding tracks, sessions and registrations.
+      </p>
+      <a href="{% url 'events:event_create' %}" class="btn btn-primary align-self-center">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
+        Create New Event
+      </a>
+    </div>
+  </section>
   {% endif %}
 </main>
 {% endblock %}

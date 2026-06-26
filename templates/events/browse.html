@@ -6,78 +6,77 @@
 <section class="container py-5" style="max-width: 1180px;">
   <div class="mb-4">
     <p class="label-upper mb-2">Public events</p>
-    <h1 class="h2 mb-1">Browse Events</h1>
+    <h1 class="h2 mb-1">Explore Events</h1> <!-- Browse Events -->
     <p class="text-muted-custom mb-0">Find published EventNow events and register for sessions.</p>
   </div>
 
   <form method="get" class="browse-search mb-4" role="search">
     <label for="eventSearch" class="form-label label-upper mb-2">Search events</label>
     <div class="browse-search-row">
-      <input
-        type="search"
-        id="eventSearch"
-        name="q"
-        class="form-control"
-        value="{{ search_query }}"
-        placeholder="Search by topic, event, location, track or session"
-      >
+      <input type="search" id="eventSearch" name="q" class="form-control" value="{{ search_query }}"
+        placeholder="Search events, tracks, sessions or speakers">
       <button type="submit" class="btn btn-primary browse-search-button">
         <i class="bi bi-search me-1" aria-hidden="true"></i>
         Search
       </button>
       {% if search_query %}
-        <a href="{% url 'events:browse' %}" class="btn btn-outline-primary browse-search-button">Clear</a>
+      <a href="{% url 'events:browse' %}" class="btn btn-outline-primary browse-search-button">Clear</a>
       {% endif %}
     </div>
   </form>
 
   {% if events %}
-    {% if search_query %}
-      <p class="text-muted-custom mb-3">Showing results for "{{ search_query }}".</p>
-    {% endif %}
-    <div class="event-card-grid public-events-grid">
-      {% for event in events %}
-        <article class="card event-card public-event-card overflow-hidden">
-          <div class="event-cover position-relative">
-            {% if event.pk in registered_event_ids %}
-              <span class="position-absolute top-0 end-0 m-3 browse-registered-badge">
-                Registered
-              </span>
-            {% endif %}
-          </div>
-          <div class="card-body p-4">
-            <p class="label-upper mb-2">
-              {{ event.event_date|date:"M j, Y" }} &bull; {{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i" }}
-            </p>
-            <h2 class="h5 fw-bold mb-3">{{ event.title }}</h2>
-            {% if event.location %}
-              <p class="event-card-meta mb-2">
-                <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>
-                {{ event.location }}
-              </p>
-            {% endif %}
-            <p class="event-card-meta mb-0">
-              {{ event.description|default:"Explore sessions, tracks and registrations for this EventNow event."|truncatewords:18 }}
-            </p>
-          </div>
-          <div class="card-footer bg-white border-top p-3">
-            <a href="{% url 'events:public_event' event.slug %}" class="btn btn-outline-primary btn-sm w-100">View event</a>
-          </div>
-        </article>
-      {% endfor %}
-    </div>
+  {% if search_query %}
+  <p class="text-muted-custom mb-3">Showing results for "{{ search_query }}". Showing {{event_count}} events.</p>
+  {% endif %}
+  <div class="event-card-grid public-events-grid">
+    {% for event in events %}
+    <article class="card event-card public-event-card overflow-hidden">
+      <div class="event-cover position-relative">
+        {% if event.pk in registered_event_ids %}
+        <span class="position-absolute top-0 end-0 m-3 browse-registered-badge">
+          Registered
+        </span>
+        {% endif %}
+      </div>
+      <div class="card-body p-4">
+        <p class="label-upper mb-2">
+          {{ event.event_date|date:"M j, Y" }} &bull; {{ event.start_time|time:"H:i" }} - {{ event.end_time|time:"H:i"}}
+        </p>
+        <h2 class="h5 fw-bold mb-3">Event: {{ event.title }}</h2> <!--Event: agregado -->
+        {% if event.location %}
+        <p class="event-card-meta mb-2">
+          <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>
+          {{ event.location }}
+        </p>
+        {% endif %}
+        <p class="event-card-meta mb-0">
+          {% if event.description %}
+          {{ event.description|truncatewords:18 }}
+          {% else %}
+          Explore sessions, tracks and registrations for this EventNow event.
+          {% endif %}
+        </p>
+      </div>
+      <div class="card-footer bg-white border-top p-3">
+        <a href="{% url 'events:public_event' event.slug %}" class="btn btn-outline-primary btn-sm w-100">View
+          details</a> <!-- View event-->
+      </div>
+    </article>
+    {% endfor %}
+  </div>
   {% else %}
-    <section class="card p-5 text-center">
-      <i class="bi bi-search text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
-      {% if search_query %}
-        <h2 class="h4 mb-2">No events found</h2>
-        <p class="text-muted-custom mb-3">Try another topic, event name, location, track or session.</p>
-        <a href="{% url 'events:browse' %}" class="btn btn-outline-primary align-self-center">Clear search</a>
-      {% else %}
-        <h2 class="h4 mb-2">No published events yet</h2>
-        <p class="text-muted-custom mb-0">Published events will appear here once organisers create them.</p>
-      {% endif %}
-    </section>
+  <section class="card p-5 text-center">
+    <i class="bi bi-search text-primary mb-3" style="font-size: 2.5rem;" aria-hidden="true"></i>
+    {% if search_query %}
+    <h2 class="h4 mb-2">No events found</h2>
+    <p class="text-muted-custom mb-3">Try another topic, event name, location, track or session.</p>
+    <a href="{% url 'events:browse' %}" class="btn btn-outline-primary align-self-center">Clear search</a>
+    {% else %}
+    <h2 class="h4 mb-2">No published events are available yet</h2> <!-- No published events yet-->
+    <p class="text-muted-custom mb-0">Published events will appear here once organisers create them.</p>
+    {% endif %}
+  </section>
   {% endif %}
 </section>
 {% endblock %}

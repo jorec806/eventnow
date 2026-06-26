@@ -216,7 +216,9 @@ class Session(models.Model):
         event_end_minutes = time_to_minutes(self.event.end_time)
 
         if end_minutes <= start_minutes:
-            raise ValidationError({"end_time": "End time must be after start time."})
+            raise ValidationError(
+                {"end_time": "Session end time must be later than the start time."}
+            )
 
         if end_minutes - start_minutes < MIN_SESSION_MINUTES:
             raise ValidationError(

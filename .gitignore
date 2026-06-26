@@ -1,14 +1,3 @@
-# Local assistant/project memory
-CLAUDE.md
-memory.md
-.claude/
-
-# Local tutorial reference files not needed for deployment
-docs/tutorials/applied_class_1_cleaned.md
-
-# Local design scratch files
-mockups/
-
 # macOS
 .DS_Store
 
@@ -23,8 +12,8 @@ venv/
 __pycache__/
 *.py[cod]
 
+# Collected static files
+staticfiles/
+
 # Local secrets
 .env
-
-# One-off local demo data scripts
-events/management/commands/seed_demo_events.py

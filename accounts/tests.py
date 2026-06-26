@@ -1,8 +1,9 @@
-from datetime import date
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from events.models import Event
 from registrations.models import Registration
@@ -78,35 +79,36 @@ class LandingNavbarTests(TestCase):
             )
             for index in range(1, 7)
         ]
+        event_date = timezone.localdate()
 
         popular_event = Event.objects.create(
             organizer=organizer,
             title="Popular Event",
-            event_date=date(2026, 6, 1),
+            event_date=event_date + timedelta(days=1),
             is_published=True,
         )
         second_event = Event.objects.create(
             organizer=organizer,
             title="Second Event",
-            event_date=date(2026, 6, 2),
+            event_date=event_date + timedelta(days=2),
             is_published=True,
         )
         third_event = Event.objects.create(
             organizer=organizer,
             title="Third Event",
-            event_date=date(2026, 6, 3),
+            event_date=event_date + timedelta(days=3),
             is_published=True,
         )
         quiet_event = Event.objects.create(
             organizer=organizer,
             title="Quiet Event",
-            event_date=date(2026, 6, 4),
+            event_date=event_date + timedelta(days=4),
             is_published=True,
         )
         draft_event = Event.objects.create(
             organizer=organizer,
             title="Draft Event",
-            event_date=date(2026, 6, 5),
+            event_date=event_date + timedelta(days=5),
             is_published=False,
         )
 
